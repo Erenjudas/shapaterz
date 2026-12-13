@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SHAPATERZ — Karachi Edition</title>
+  <title>SHAPATERZ: ROAD TO AI BAITHAK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Montserrat:wght@800;900&family=Pacifico&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Chakra+Petch:wght@600;700&family=Montserrat:wght@800;900&family=Mr+Dafoe&display=swap" rel="stylesheet" />
   <style>
     :root {
       --coral: #FF3E6C;
@@ -14,162 +14,257 @@
       --peach: #FFC371;
       --cyan: #00F0FF;
       --pink: #FF2A85;
-      --glass: rgba(18, 8, 28, 0.78);
-      --border: rgba(255, 94, 126, 0.4);
+      --glass: rgba(16, 6, 26, 0.84);
+      --border: rgba(255, 62, 108, 0.55);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #1F0E29;
+      background: #1C0D26;
       font-family: 'Chakra Petch', 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
       color: #fff;
     }
-    canvas { display: block; width: 100%; height: 100%; }
+    #game { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Cracked Helmet Visor Overlay */
+    #visor-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 18;
+      display: none;
+    }
+    #visor-canvas.active { display: block; }
+    #red-pulse {
+      position: fixed; inset: 0; pointer-events: none; z-index: 17;
+      background: radial-gradient(circle, transparent 40%, rgba(255, 23, 68, 0.65) 100%);
+      opacity: 0; transition: opacity 0.25s;
+    }
+    #red-pulse.active { opacity: 1; }
 
     .pill {
       background: var(--glass);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      backdrop-filter: blur(8px);
-      padding: 8px 14px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      backdrop-filter: blur(12px);
+      padding: 10px 14px;
+      box-shadow: inset 0 0 12px rgba(255, 42, 133, 0.14), 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    .micro { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--peach); }
+    .micro {
+      font-family: 'Montserrat', sans-serif; font-size: 0.95rem; font-weight: 800;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--peach);
+    }
 
-    /* HUD */
+    /* Top HUD */
     #hud {
-      position: fixed; inset: 14px 16px auto 16px;
+      position: fixed; inset: 14px 18px auto 18px;
       display: flex; justify-content: space-between; align-items: flex-start;
-      pointer-events: none; z-index: 10; gap: 10px;
+      pointer-events: none; z-index: 10; gap: 12px; flex-wrap: wrap;
     }
     .hud-col { display: flex; flex-direction: column; gap: 8px; }
+    .hud-center { align-items: center; flex: 1; min-width: 280px; max-width: 540px; }
     .hud-right { align-items: flex-end; text-align: right; }
 
-    #radar-wrap { width: 175px; }
-    #radar-bar {
-      position: relative; height: 16px; margin-top: 5px;
-      background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(0, 240, 255, 0.45);
-      border-radius: 4px; overflow: hidden;
-    }
-    .radar-blip { position: absolute; top: 3px; width: 6px; height: 8px; border-radius: 2px; }
+    #route-pill { width: 100%; }
+    .route-head { display: flex; justify-content: space-between; gap: 10px; font-size: 0.95rem; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+    .route-track { width: 100%; height: 9px; background: rgba(255,255,255,0.14); border-radius: 5px; margin-top: 6px; overflow: hidden; }
+    #route-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--pink), var(--orange)); transition: width 0.15s; }
 
-    #audio-deck {
-      display: flex; align-items: center; gap: 8px; pointer-events: auto;
-      font-size: 11px; letter-spacing: 0.08em; color: var(--cyan);
-    }
+    .row-pills { display: flex; gap: 8px; align-items: center; pointer-events: auto; flex-wrap: wrap; justify-content: center; }
+    #ai-pill { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; color: var(--cyan); cursor: pointer; font-variant-numeric: tabular-nums; }
+    #ai-pill.off { opacity: 0.5; color: #bbb; }
+    #audio-pill { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--peach); }
     .btn-sm {
-      cursor: pointer; background: rgba(255, 42, 133, 0.2);
-      border: 1px solid rgba(255, 42, 133, 0.65); color: #fff;
-      border-radius: 5px; padding: 4px 9px; font-size: 11px; font-weight: 700;
-      font-family: inherit; text-transform: uppercase;
+      cursor: pointer; background: rgba(255, 42, 133, 0.25);
+      border: 1.5px solid rgba(255, 42, 133, 0.75); color: #fff;
+      border-radius: 6px; padding: 5px 10px;
+      font-family: 'Montserrat', sans-serif; font-size: 0.8rem; font-weight: 800;
+      letter-spacing: 0.1em; text-transform: uppercase;
     }
     .btn-sm:hover { background: var(--cyan); color: #14041E; border-color: var(--cyan); }
     #mp3-input { display: none; }
 
-    .stars { display: flex; gap: 4px; justify-content: flex-end; margin-bottom: 4px; }
-    .star { width: 15px; height: 15px; fill: rgba(255,255,255,0.18); transition: fill 0.2s, filter 0.2s; }
-    .star.active { fill: var(--pink); filter: drop-shadow(0 0 6px var(--pink)); }
-    .score-num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-    .combo-txt { font-size: 11px; color: var(--cyan); font-weight: 700; letter-spacing: 0.12em; }
-    .hp-track { width: 155px; height: 7px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .stars { display: flex; gap: 5px; justify-content: flex-end; margin-bottom: 4px; }
+    .star { width: 18px; height: 18px; fill: rgba(255,255,255,0.18); }
+    .star.active { fill: var(--pink); filter: drop-shadow(0 0 8px var(--pink)); }
+    .score-num { font-family: 'Chakra Petch', sans-serif; font-size: 2.1rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; }
+    .hp-track { width: 175px; height: 9px; background: rgba(255,255,255,0.14); border-radius: 5px; overflow: hidden; margin-top: 6px; }
     #hp-fill { width: 100%; height: 100%; background: var(--cyan); transition: width 0.12s, background 0.2s; }
 
-    /* Speedometer */
-    #speedo {
+    /* Bottom-Left Minimap */
+    #minimap-wrap { position: fixed; left: 18px; bottom: 18px; z-index: 10; pointer-events: none; padding: 8px; }
+    #minimap-canvas { display: block; width: 164px; height: 114px; border-radius: 6px; border: 1.5px solid rgba(0, 240, 255, 0.5); }
+
+    /* Bottom-Right Speedometer + Petrol Gauge */
+    #bottom-right {
       position: fixed; right: 18px; bottom: 18px; z-index: 10; pointer-events: none;
-      text-align: right; min-width: 145px;
+      display: flex; gap: 10px; align-items: flex-end;
     }
-    #speed-val {
-      font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 38px; line-height: 0.95;
-      color: var(--cyan); font-variant-numeric: tabular-nums;
-      text-shadow: 0 0 14px rgba(0, 240, 255, 0.5);
-    }
-    #speed-val.boost { color: var(--orange); text-shadow: 0 0 16px rgba(255, 122, 89, 0.8); }
-    .nitro-track { width: 100%; height: 5px; background: rgba(255,255,255,0.15); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+    #petrol-pill { width: 120px; text-align: center; }
+    .petrol-bar-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.9rem; font-weight: 700; }
+    .petrol-track { flex: 1; height: 10px; background: rgba(255,255,255,0.14); border-radius: 5px; overflow: hidden; }
+    #petrol-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #FF1744, #FFB300, #00E676); transition: width 0.12s; }
+    #speedo { text-align: right; min-width: 155px; }
+    #speed-val { font-family: 'Chakra Petch', sans-serif; font-weight: 700; font-size: 2.3rem; line-height: 1; color: var(--cyan); font-variant-numeric: tabular-nums; }
+    #speed-val.boost { color: var(--orange); text-shadow: 0 0 16px rgba(255, 122, 89, 0.85); }
+    .nitro-track { width: 100%; height: 6px; background: rgba(255,255,255,0.15); border-radius: 3px; margin-top: 6px; overflow: hidden; }
     #nitro-fill { width: 100%; height: 100%; background: linear-gradient(90deg, var(--pink), var(--orange)); }
 
     /* Overlays */
     .overlay {
       position: fixed; inset: 0; z-index: 20;
       display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at center, rgba(18, 8, 28, 0.38), rgba(12, 4, 20, 0.85));
+      background: radial-gradient(circle at center, rgba(18, 8, 28, 0.35), rgba(10, 4, 18, 0.84));
       padding: 20px;
     }
     .overlay.hidden { display: none; }
     .card {
-      max-width: 540px; width: 100%; text-align: center;
-      background: var(--glass); border: 1px solid var(--border);
-      border-radius: 12px; padding: 32px 28px; backdrop-filter: blur(10px);
-      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+      max-width: 720px; width: 100%; text-align: center;
+      background: var(--glass); border: 2px solid var(--border);
+      border-radius: 14px; padding: 30px 28px; backdrop-filter: blur(12px);
+      box-shadow: inset 0 0 24px rgba(0, 240, 255, 0.08), 0 24px 60px rgba(0,0,0,0.75);
     }
+    .logo-wrap { position: relative; display: inline-block; margin-bottom: 14px; }
     .logo-main {
-      font-family: 'Montserrat', sans-serif; font-weight: 900;
-      font-size: 56px; letter-spacing: 0.06em; line-height: 0.95;
-      color: #FFFFFF; -webkit-text-stroke: 2.5px #14041E;
-      text-shadow: 4px 4px 0 var(--pink), 7px 7px 18px rgba(255, 122, 89, 0.65);
+      font-family: 'Anton', 'Montserrat', sans-serif; font-weight: 900;
+      font-size: clamp(4.5rem, 9vw, 7.5rem); letter-spacing: 0.04em; line-height: 0.92;
+      color: #FFF4F8; -webkit-text-stroke: 3px #14041E;
+      text-shadow: 4px 4px 0 #FF2A85, 8px 8px 0 #FF7A59;
       text-transform: uppercase;
     }
     .logo-script {
-      font-family: 'Pacifico', cursive; font-size: 24px; color: var(--cyan);
-      text-shadow: 0 0 14px rgba(0, 240, 255, 0.85);
-      transform: rotate(-3deg); margin-top: -6px; margin-bottom: 18px;
+      font-family: 'Mr Dafoe', cursive; font-size: clamp(2rem, 3.8vw, 3.2rem); color: var(--cyan);
+      -webkit-text-stroke: 1px #14041E;
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.85), 2px 2px 0 #14041E;
+      transform: rotate(-5deg); position: relative; margin-top: -16px; margin-left: 22%;
     }
-    .accent-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; }
-    .chip {
-      cursor: pointer; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #ddd;
+    .banner-title {
+      font-family: 'Anton', 'Montserrat', sans-serif; font-size: clamp(2.8rem, 5.5vw, 4.5rem);
+      letter-spacing: 0.06em; text-transform: uppercase; color: #FFFFFF;
+      -webkit-text-stroke: 2px #14041E;
+      text-shadow: 4px 4px 0 var(--pink), 7px 7px 0 var(--orange); line-height: 1.02; margin-bottom: 10px;
     }
-    .chip.active { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 240, 255, 0.14); }
+    .banner-cause {
+      font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 1.25rem;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); margin-bottom: 8px;
+    }
+    .banner-dist {
+      font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 1.05rem;
+      color: var(--peach); margin-bottom: 14px; font-variant-numeric: tabular-nums;
+    }
+    #map-canvas {
+      display: block; width: 100%; height: 165px; margin: 0 auto 18px;
+      border-radius: 8px; border: 1.5px solid rgba(0, 240, 255, 0.5); background: #14081E;
+    }
     .cta {
-      cursor: pointer; width: 100%; max-width: 260px;
-      background: linear-gradient(90deg, var(--pink), var(--orange));
-      border: none; border-radius: 8px; padding: 14px 28px;
-      font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 20px;
-      letter-spacing: 0.08em; color: #fff; text-transform: uppercase;
-      box-shadow: 0 0 24px rgba(255, 42, 133, 0.55); transition: transform 0.12s;
+      cursor: pointer; width: 100%; max-width: 320px;
+      background: linear-gradient(135deg, #FF2A85 0%, #FF7A59 100%);
+      border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 10px; padding: 16px 42px;
+      font-family: 'Anton', sans-serif; font-size: 1.5rem;
+      letter-spacing: 0.1em; color: #fff; text-transform: uppercase;
+      box-shadow: 0 0 26px rgba(255, 42, 133, 0.65); transition: transform 0.12s, box-shadow 0.12s;
     }
-    .cta:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(0, 240, 255, 0.75); }
-    .legend { margin-top: 16px; font-size: 11.5px; color: rgba(255,255,255,0.75); line-height: 1.6; }
+    .cta:hover { transform: translateY(-2px); box-shadow: 0 0 36px rgba(0, 240, 255, 0.85); }
+    .legend { margin-top: 14px; font-size: 0.92rem; color: rgba(255,255,255,0.85); line-height: 1.6; }
 
-    .end-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 22px; }
+    .end-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0 20px; }
     .end-box { background: rgba(0,0,0,0.42); border: 1px solid rgba(0,240,255,0.3); border-radius: 6px; padding: 8px 4px; }
 
     /* Mobile Touch */
     #touch-ui {
-      position: fixed; bottom: 18px; left: 16px; right: 16px;
+      position: fixed; bottom: 14px; left: 14px; right: 14px;
       display: none; justify-content: space-between; align-items: flex-end;
       pointer-events: none; z-index: 15;
     }
-    @media (hover: none) and (pointer: coarse), (max-width: 768px) {
-      #touch-ui { display: flex; }
-      #speedo { bottom: 92px; }
-    }
-    .t-group { display: flex; gap: 10px; pointer-events: auto; }
+    #touch-ui.visible { display: flex; }
+    .t-group { display: flex; gap: 10px; pointer-events: auto; align-items: flex-end; }
     .t-btn {
-      width: 58px; height: 58px; border-radius: 10px;
-      background: var(--glass); border: 1px solid var(--cyan);
-      color: #fff; font-size: 16px; font-weight: 700; touch-action: none;
+      width: 72px; height: 72px; border-radius: 18px;
+      background: rgba(16, 6, 26, 0.86);
+      border: 2px solid var(--cyan);
+      color: #fff; font-family: 'Montserrat', sans-serif;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      touch-action: none; backdrop-filter: blur(8px);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.3);
+      transition: transform 0.08s, box-shadow 0.08s, background 0.08s;
     }
-    .t-btn.pink { border-color: var(--pink); width: 68px; font-size: 12px; }
+    .t-btn .t-ico { font-size: 20px; line-height: 1; }
+    .t-btn.brake { border-color: #FF5252; box-shadow: 0 0 14px rgba(255, 82, 82, 0.35); }
+    .t-btn.jump { border-color: var(--cyan); box-shadow: 0 0 14px rgba(0, 240, 255, 0.38); }
+    .t-btn.nitro { border-color: var(--pink); box-shadow: 0 0 14px rgba(255, 42, 133, 0.4); }
+    .t-btn.pressed, .t-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 42, 133, 0.55);
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.85);
+    }
+
+    #road-warning {
+      position: fixed; top: 132px; left: 50%; transform: translateX(-50%);
+      z-index: 12; pointer-events: none;
+      background: rgba(255, 82, 82, 0.9); border: 2px solid #FFD166;
+      border-radius: 6px; padding: 5px 14px;
+      font-family: 'Anton', sans-serif; font-size: 1.15rem; letter-spacing: 0.1em;
+      color: #fff; text-shadow: 2px 2px 0 #14041E;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    #road-warning.active { opacity: 1; }
+
+    @media (max-width: 900px) {
+      #minimap-wrap { bottom: 96px; }
+      #bottom-right { bottom: 96px; }
+    }
+    @media (max-width: 600px) {
+      #hud { inset: 8px 8px auto 8px; gap: 6px; }
+      .pill { padding: 6px 8px; }
+      .micro { font-size: 0.68rem; }
+      .score-num { font-size: 1.35rem; }
+      #speed-val { font-size: 1.55rem; }
+      #speedo { min-width: 105px; }
+      #petrol-pill { width: 92px; }
+      .hp-track { width: 105px; }
+      #minimap-wrap { display: none; }
+      .t-btn { width: 64px; height: 64px; font-size: 10px; }
+    }
   </style>
 </head>
 <body>
   <canvas id="game"></canvas>
+  <div id="red-pulse"></div>
+  <canvas id="visor-canvas"></canvas>
 
   <!-- HUD -->
   <div id="hud">
-    <div class="hud-col">
-      <div class="pill" id="radar-wrap">
-        <div class="micro" id="dist-el">0.00 KM &bull; RADAR</div>
-        <div id="radar-bar"></div>
+    <div class="hud-col" style="min-width:155px">
+      <div class="pill">
+        <div class="micro">Target</div>
+        <div style="font-size:13px;font-weight:700;color:#fff">AI BAITHAK &bull; 10 KM</div>
+        <div style="font-size:11px;color:var(--cyan)" id="time-el">TIME LEFT: 120s</div>
       </div>
     </div>
 
-    <div class="pill" id="audio-deck">
-      <span>♪ KARACHI SUNSET — LO-FI PHONK</span>
-      <button class="btn-sm" id="mute-btn">🔊</button>
-      <label class="btn-sm" for="mp3-input">Upload .MP3</label>
-      <input type="file" id="mp3-input" accept="audio/*" />
+    <div class="hud-col hud-center">
+      <div class="pill" id="route-pill">
+        <div class="route-head">
+          <span id="landmark-el">MALIR HALT / SHAHRAH-E-FAISAL</span>
+          <span id="rem-el">10.0 KM LEFT</span>
+        </div>
+        <div class="route-track"><div id="route-fill"></div></div>
+      </div>
+      <div class="row-pills">
+        <div class="pill" id="ai-pill">MINIMAX AI: DEPTH 3 | EVAL: +0.00 | NODES: 0</div>
+        <div class="pill" id="audio-pill">
+          <button class="btn-sm" id="touch-toggle-btn">TOUCH UI</button>
+          <button class="btn-sm" id="play-audio-btn">▶</button>
+          <button class="btn-sm" id="mute-btn">🔊</button>
+          <label class="btn-sm" for="mp3-input">♪ UPLOAD (.MP3)</label>
+          <input type="file" id="mp3-input" accept="audio/*" />
+        </div>
+      </div>
     </div>
 
     <div class="hud-col hud-right">
@@ -182,81 +277,92 @@
           <svg class="star" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
         </div>
         <div class="score-num" id="score-el">000,000</div>
-        <div class="combo-txt" id="combo-el">x1 HUSTLE</div>
         <div class="hp-track"><div id="hp-fill"></div></div>
       </div>
     </div>
   </div>
 
-  <!-- Speedometer & Nitro -->
-  <div class="pill" id="speedo">
-    <div class="micro">KM/H</div>
-    <div id="speed-val">0</div>
-    <div class="nitro-track"><div id="nitro-fill"></div></div>
+  <!-- Bottom-Left GTA VI Minimap -->
+  <div class="pill" id="minimap-wrap">
+    <canvas id="minimap-canvas" width="146" height="104"></canvas>
   </div>
 
-  <!-- Splash / Title -->
+  <!-- Bottom-Right Petrol + Speedometer -->
+  <div id="bottom-right">
+    <div class="pill" id="petrol-pill">
+      <div class="micro">Petrol</div>
+      <div class="petrol-bar-row">
+        <span style="color:#FF1744">E</span>
+        <div class="petrol-track"><div id="petrol-fill"></div></div>
+        <span style="color:#00E676">F</span>
+      </div>
+    </div>
+    <div class="pill" id="speedo">
+      <div class="micro">KM/H</div>
+      <div id="speed-val">0</div>
+      <div class="nitro-track"><div id="nitro-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Title / Route Briefing Overlay -->
   <div class="overlay" id="start-screen">
     <div class="card">
-      <div class="logo-main">SHAPATERZ</div>
-      <div class="logo-script">Karachi Edition</div>
-      <div class="accent-row" id="accent-row">
-        <button class="chip active" data-color="#E60026">Candy Red CG-125</button>
-        <button class="chip" data-color="#FF2A85">Vice Pink</button>
-        <button class="chip" data-color="#00F0FF">Clifton Cyan</button>
+      <div class="logo-wrap">
+        <div class="logo-main">SHAPATERZ</div>
+        <div class="logo-script">Road to AI Baithak</div>
       </div>
+      <canvas id="map-canvas" width="600" height="170"></canvas>
       <button class="cta" id="play-btn">RIDE NOW</button>
       <div class="legend">
-        <strong>A/D</strong> or <strong>◀/▶</strong> Steer &bull; <strong>W/▲</strong> Nitro &bull; <strong>S/▼</strong> Brake<br />
-        <strong>SPACE</strong> Bunny-Hop Potholes &bull; <strong>P/ESC</strong> Pause &bull; <strong>M</strong> Mute
+        <strong>Mobile Players:</strong> Tap &amp; hold <strong>LEFT / RIGHT</strong> to steer &bull; Hold <strong>BRAKE</strong> to slow down &bull; Tap <strong>JUMP</strong> over broken roads &amp; manholes &bull; Hold <strong>NITRO</strong> to speed up.<br />
+        <strong>PC Players:</strong> Arrow Keys / <strong>WASD</strong> to steer &amp; brake &bull; <strong>Spacebar</strong> to jump &bull; <strong>P</strong> Pause.
       </div>
     </div>
   </div>
 
   <!-- Pause -->
   <div class="overlay hidden" id="pause-screen">
-    <div class="card">
-      <div class="logo-main" style="font-size:46px">PAUSED</div>
-      <div class="logo-script">Chai Break</div>
-      <div style="margin-bottom:18px">
-        <label class="micro">Volume</label><br />
-        <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.7" style="width:180px;margin-top:6px" />
-      </div>
+    <div class="card" style="max-width:420px">
+      <div class="banner-title">PAUSED</div>
+      <div class="banner-cause" style="margin-bottom:18px">QUETTA CHAI BREAK</div>
       <button class="cta" id="resume-btn">RESUME</button>
     </div>
   </div>
 
-  <!-- Game Over -->
+  <!-- Crash / Victory End Screen -->
   <div class="overlay hidden" id="end-screen">
-    <div class="card">
-      <div class="logo-main" style="font-size:44px" id="end-title">BIKE WRECKED</div>
-      <div class="logo-script" id="end-sub">YOU CRASHED INTO A CHINCHI RICKSHAW</div>
-      <div class="end-grid" style="grid-template-columns: repeat(5, 1fr);">
-        <div class="end-box"><div class="micro">Score</div><div class="score-num" style="font-size:16px" id="end-score">0</div></div>
-        <div class="end-box"><div class="micro">Dist</div><div class="score-num" style="font-size:16px" id="end-dist">0.0</div></div>
-        <div class="end-box"><div class="micro">Max KM/H</div><div class="score-num" style="font-size:16px" id="end-spd">0</div></div>
-        <div class="end-box"><div class="micro">Near Miss</div><div class="score-num" style="font-size:16px" id="end-miss">0</div></div>
-        <div class="end-box"><div class="micro">Best</div><div class="score-num" style="font-size:16px" id="end-best">0</div></div>
+    <div class="card" style="max-width:560px">
+      <div class="banner-title" id="end-title">HELMET SHATTERED — DESTINATION INCOMPLETE</div>
+      <div class="banner-cause" id="end-sub">CRASHED INTO A W-11 BUS</div>
+      <div class="banner-dist" id="end-progress-msg">COVERED 0.0 KM / 10.0 KM — FAILED TO REACH AI BAITHAK</div>
+      <div class="end-grid">
+        <div class="end-box"><div class="micro">Score</div><div class="score-num" style="font-size:17px" id="end-score">0</div></div>
+        <div class="end-box"><div class="micro">To Venue</div><div class="score-num" style="font-size:17px" id="end-rem">10.0 KM</div></div>
+        <div class="end-box"><div class="micro">Near Miss</div><div class="score-num" style="font-size:17px" id="end-miss">0</div></div>
+        <div class="end-box"><div class="micro">Best</div><div class="score-num" style="font-size:17px" id="end-best">0</div></div>
       </div>
       <button class="cta" id="retry-btn">RIDE AGAIN</button>
     </div>
   </div>
 
+  <div id="road-warning">! BROKEN ROAD AHEAD</div>
+
   <!-- Mobile Touch -->
   <div id="touch-ui">
     <div class="t-group">
-      <button class="t-btn" data-key="ArrowLeft">◀</button>
-      <button class="t-btn" data-key="ArrowRight">▶</button>
+      <button class="t-btn" data-key="ArrowLeft"><span class="t-ico">◀</span><span>LEFT</span></button>
+      <button class="t-btn" data-key="ArrowRight"><span class="t-ico">▶</span><span>RIGHT</span></button>
     </div>
     <div class="t-group">
-      <button class="t-btn pink" data-key="ArrowUp">NITRO</button>
-      <button class="t-btn pink" data-key="Space">JUMP</button>
+      <button class="t-btn brake" data-key="ArrowDown"><span class="t-ico">🛑</span><span>BRAKE</span></button>
+      <button class="t-btn jump" data-key="Space"><span class="t-ico">⬆</span><span>JUMP</span></button>
+      <button class="t-btn nitro" data-key="ArrowUp"><span class="t-ico">🔥</span><span>NITRO</span></button>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. CONFIG
+    // 1. CONFIG & KARACHI CHECKPOINTS
     // =========================================================================
     class Config {
       static PALETTE = {
@@ -266,34 +372,261 @@
         cyan: '#00F0FF', pink: '#FF2A85', amber: '#FFB300'
       };
       static LANES = [-1.5, -0.5, 0.5, 1.5];
-      static SIGNS = ['QUETTA CHAI', 'PUNCTURE', 'KARACHI NIGHTS', 'CLIFTON', 'SEA VIEW'];
+      static GOAL_KM = 10.0;
+      static TIME_LIMIT = 120;
+      static CHECKPOINTS = [
+        { km: 0.0, name: 'MALIR HALT / SHAHRAH-E-FAISAL' },
+        { km: 2.5, name: 'DRIGH ROAD & NASTP FLYOVER' },
+        { km: 5.0, name: 'KARSAZ & NURSERY BRIDGE' },
+        { km: 7.5, name: 'BALOCH COLONY & KORANGI RD' },
+        { km: 10.0, name: 'CLIFTON / DHA PHASE 5 — COLABS' }
+      ];
+      static SIGNS = ['QUETTA CHAI', 'PSO PUMP', 'COLABS DHA', 'AI BAITHAK', 'PUNCTURE'];
     }
 
     // =========================================================================
-    // 2. AUDIO ENGINE (Web Audio API)
+    // 2. PRE-RENDERED OFFSCREEN SPRITE FACTORY
+    // =========================================================================
+    class SpriteFactory {
+      static sprites = {};
+      static makeCanvas(w, h, drawFn) {
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        drawFn(c.getContext('2d'), w, h);
+        return c;
+      }
+      static init() {
+        const O = Config.PALETTE.outline;
+
+        // 1. 2024 Candy Red Honda CG 125 & Helmeted Shapater Rider (100x126)
+        this.sprites.cg125 = this.makeCanvas(100, 126, (ctx) => {
+          ctx.translate(50, 114);
+          ctx.lineWidth = 2; ctx.strokeStyle = O;
+
+          // Wide Rear Tire
+          ctx.beginPath(); ctx.rect(-10, -34, 20, 34); ctx.fillStyle = '#14141A'; ctx.fill(); ctx.stroke();
+          // Twin Chrome Rear Shocks
+          ctx.fillStyle = '#E2E8F0';
+          ctx.fillRect(-14, -42, 4, 18); ctx.strokeRect(-14, -42, 4, 18);
+          ctx.fillRect(10, -42, 4, 18); ctx.strokeRect(10, -42, 4, 18);
+
+          // 2024 Black-Coated Exhaust Silencer + Chrome Heat Shield Plate (Right)
+          ctx.beginPath(); ctx.rect(12, -29, 9, 29); ctx.fillStyle = '#181820'; ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.rect(14, -25, 5, 20); ctx.fillStyle = '#E2E8F0'; ctx.fill();
+
+          // Rear Fender & KHI-2024 Plate
+          ctx.fillStyle = '#222'; ctx.fillRect(-10, -36, 20, 7);
+          ctx.beginPath(); ctx.rect(-10, -28, 20, 9); ctx.fillStyle = '#FFF6E5'; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = O; ctx.font = 'bold 5.5px sans-serif'; ctx.fillText('KHI-2024', -9, -21);
+
+          // 2024 Candy Red Fuel Tank + Black/Gold/White Wing Decal + Chrome Cap
+          ctx.beginPath(); ctx.rect(-15, -58, 30, 24); ctx.fillStyle = Config.PALETTE.candyRed; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#14041E'; ctx.fillRect(-13, -49, 26, 5);
+          ctx.fillStyle = '#FFD166'; ctx.fillRect(-13, -47, 26, 2);
+          ctx.fillStyle = '#FFF6E5'; ctx.fillRect(-13, -45, 26, 2);
+          ctx.fillStyle = '#E2E8F0'; ctx.beginPath(); ctx.arc(0, -56, 3.5, 0, Math.PI * 2); ctx.fill();
+
+          // Black Ribbed Seat & CG 125 Side Cover
+          ctx.fillStyle = '#1A1A22'; ctx.fillRect(-12, -62, 24, 6);
+          // Crimson Tail-light + Amber Indicators
+          ctx.fillStyle = '#FF1744'; ctx.beginPath(); ctx.arc(0, -35, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFB300'; ctx.fillRect(-18, -36, 5, 5); ctx.fillRect(13, -36, 5, 5);
+
+          // Stylized Shapater Rider (Vice City Shirt + Full-Face Visor Helmet)
+          ctx.fillStyle = '#1E1A2B'; ctx.fillRect(-12, -66, 24, 12);
+          ctx.beginPath(); ctx.rect(-15, -90, 30, 28); ctx.fillStyle = '#4CC9F0'; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FF2A85'; ctx.fillRect(-4, -90, 8, 14);
+          ctx.beginPath(); ctx.arc(0, -100, 12.5, 0, Math.PI * 2); ctx.fillStyle = '#1B142E'; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#00F0FF'; ctx.fillRect(-8, -104, 16, 6); // Helmet visor glint
+        });
+
+        // 2. Chinchi Rickshaw (82x84)
+        this.sprites.chinchi = this.makeCanvas(82, 84, (ctx) => {
+          ctx.translate(41, 80);
+          ctx.lineWidth = 2; ctx.strokeStyle = O;
+          // Twin rear tires + mudflaps
+          ctx.fillStyle = '#111'; ctx.fillRect(-30, -14, 10, 14); ctx.fillRect(20, -14, 10, 14);
+          ctx.fillStyle = '#FF2A85'; ctx.fillRect(-30, -6, 10, 6); ctx.fillRect(20, -6, 10, 6);
+          // Black canvas roof canopy
+          ctx.beginPath(); ctx.moveTo(-25, -44); ctx.lineTo(25, -44); ctx.lineTo(20, -72); ctx.lineTo(-20, -72); ctx.closePath();
+          ctx.fillStyle = '#191426'; ctx.fill(); ctx.stroke();
+          // Truck-art rear panel
+          ctx.beginPath(); ctx.rect(-27, -44, 54, 32); ctx.fillStyle = '#00E676'; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FFCA28'; ctx.fillRect(-25, -36, 50, 7);
+          ctx.fillStyle = '#FF2A85'; ctx.fillRect(-25, -27, 50, 6);
+          ctx.fillStyle = '#00F0FF'; ctx.fillRect(-16, -60, 32, 12);
+        });
+
+        // 3. Karachi W-11 Decorated Mini-Bus (114x126)
+        this.sprites.bus = this.makeCanvas(114, 126, (ctx) => {
+          ctx.translate(57, 120);
+          ctx.lineWidth = 2; ctx.strokeStyle = O;
+          // Roof luggage rack + bundles
+          ctx.fillStyle = '#FF9E44'; ctx.fillRect(-34, -116, 26, 8);
+          ctx.fillStyle = '#00F0FF'; ctx.fillRect(4, -116, 28, 8);
+          ctx.beginPath(); ctx.rect(-44, -110, 88, 10); ctx.fillStyle = '#CBD5E1'; ctx.fill(); ctx.stroke();
+          // Bus body
+          ctx.beginPath(); ctx.rect(-48, -100, 96, 90); ctx.fillStyle = '#1565C0'; ctx.fill(); ctx.stroke();
+          // Rear window grille
+          ctx.beginPath(); ctx.rect(-38, -90, 76, 25); ctx.fillStyle = '#1B2845'; ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#E2E8F0';
+          for (let gx = -26; gx <= 26; gx += 13) { ctx.beginPath(); ctx.moveTo(gx, -90); ctx.lineTo(gx, -65); ctx.stroke(); }
+          ctx.strokeStyle = O;
+          // Floral/chamakti truck-art panels
+          ctx.fillStyle = '#FFCA28'; ctx.fillRect(-48, -58, 96, 20);
+          ctx.fillStyle = '#FF2A85'; ctx.beginPath(); ctx.arc(-26, -48, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#00F0FF'; ctx.beginPath(); ctx.arc(0, -48, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#00E676'; ctx.beginPath(); ctx.arc(26, -48, 7, 0, Math.PI * 2); ctx.fill();
+          // Shiny metallic bumper + twin tires + crimson brake lights
+          ctx.fillStyle = '#E2E8F0'; ctx.fillRect(-50, -14, 100, 7); ctx.strokeRect(-50, -14, 100, 7);
+          ctx.fillStyle = '#111'; ctx.fillRect(-44, -8, 16, 10); ctx.fillRect(28, -8, 16, 10);
+          ctx.fillStyle = '#FF1744'; ctx.fillRect(-42, -26, 18, 9); ctx.fillRect(24, -26, 18, 9);
+        });
+
+        // 4. Wrong-Way Bike (60x80)
+        this.sprites.wrongway = this.makeCanvas(60, 80, (ctx) => {
+          ctx.translate(30, 76);
+          ctx.lineWidth = 2; ctx.strokeStyle = O;
+          ctx.fillStyle = '#14041E'; ctx.fillRect(-8, -36, 16, 36);
+          ctx.beginPath(); ctx.rect(-12, -56, 24, 22); ctx.fillStyle = Config.PALETTE.pink; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FFF6E5'; ctx.beginPath(); ctx.arc(0, -28, 7, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // 5. High-Visibility Broken Road / Pothole / Open Manhole + Striped Cones (110x58)
+        this.sprites.pothole = this.makeCanvas(110, 58, (ctx) => {
+          ctx.translate(55, 42);
+          // Dusty brown-grey broken asphalt rubble patch
+          ctx.fillStyle = '#5C4D46';
+          ctx.beginPath(); ctx.ellipse(0, 2, 42, 13, 0, 0, Math.PI * 2); ctx.fill();
+          // Jagged dark cracks
+          ctx.strokeStyle = '#14041E'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-18, -4); ctx.lineTo(-8, 6); ctx.lineTo(14, -3); ctx.lineTo(32, 3); ctx.stroke();
+          // Deep uncovered round manhole / crater
+          ctx.fillStyle = '#07030A'; ctx.beginPath(); ctx.ellipse(0, 0, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#FFB300'; ctx.lineWidth = 2.5; ctx.stroke();
+          // Bright orange-and-white striped warning cones
+          [-40, 40].forEach(cx => {
+            ctx.beginPath(); ctx.moveTo(cx - 8, 4); ctx.lineTo(cx + 8, 4); ctx.lineTo(cx, -26); ctx.closePath();
+            ctx.fillStyle = '#FF5500'; ctx.fill();
+            ctx.strokeStyle = O; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(cx - 4, -15, 8, 5);
+          });
+        });
+
+        // 6. Cutting Chai Pickup (48x48)
+        this.sprites.chai = this.makeCanvas(48, 48, (ctx) => {
+          ctx.translate(24, 24);
+          ctx.fillStyle = 'rgba(0, 240, 255, 0.35)'; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#FFF6E5'; ctx.fillRect(-9, -8, 18, 18);
+          ctx.fillStyle = '#C87D55'; ctx.fillRect(-7, -6, 14, 5);
+        });
+
+        // 7. PSO Petrol Canister Pickup (52x56)
+        this.sprites.petrol = this.makeCanvas(52, 56, (ctx) => {
+          ctx.translate(26, 28);
+          ctx.fillStyle = 'rgba(255, 179, 0, 0.35)'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = O;
+          ctx.beginPath(); ctx.rect(-12, -14, 24, 28); ctx.fillStyle = '#E60026'; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FFD166'; ctx.fillRect(-10, -4, 20, 10);
+          ctx.fillStyle = O; ctx.font = 'bold 7px sans-serif'; ctx.fillText('PSO', -8, 4);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 3. MINIMAX AI CONTROLLER (Alpha-Beta Pruning, Depth = 3)
+    // =========================================================================
+    class AIMinimaxController {
+      constructor() {
+        this.enabled = true; this.nodes = 0; this.lastEval = 0;
+        this.ACTIONS = ['STAY_LANE', 'SWERVE_LEFT', 'SWERVE_RIGHT', 'BRAKE_CHECK'];
+      }
+      evaluate(occ, pIdx) {
+        let open = 0;
+        for (let i = 0; i < 4; i++) if (!occ[i]) open++;
+        if (open === 0) return -999;
+        return Number(((occ[pIdx] ? 0.65 : 0) + (4 - open) * 0.25 - open * 0.1).toFixed(2));
+      }
+      minimax(depth, isMax, alpha, beta, occ, pIdx) {
+        this.nodes++;
+        if (depth === 0) return this.evaluate(occ, pIdx);
+        if (isMax) {
+          let best = -Infinity;
+          for (let l = 0; l < 4; l++) {
+            if (!occ[l]) continue;
+            for (const act of [-1, 0, 1]) {
+              const nl = l + act;
+              if (nl < 0 || nl > 3 || (act !== 0 && occ[nl])) continue;
+              const next = [...occ];
+              if (act !== 0) { next[l] = false; next[nl] = true; }
+              if (next.filter(x => !x).length === 0) continue;
+              const val = this.minimax(depth - 1, false, alpha, beta, next, pIdx);
+              best = Math.max(best, val); alpha = Math.max(alpha, best);
+              if (beta <= alpha) break;
+            }
+          }
+          return best === -Infinity ? this.evaluate(occ, pIdx) : best;
+        } else {
+          let best = Infinity;
+          for (const step of [-1, 0, 1]) {
+            const np = Math.max(0, Math.min(3, pIdx + step));
+            const val = this.minimax(depth - 1, true, alpha, beta, occ, np);
+            best = Math.min(best, val); beta = Math.min(beta, best);
+            if (beta <= alpha) break;
+          }
+          return best;
+        }
+      }
+      decide(entities, playerX) {
+        this.nodes = 0;
+        const pIdx = Math.max(0, Math.min(3, Math.round(playerX + 1.5)));
+        const occ = [false, false, false, false], chinchis = [];
+        for (const e of entities) {
+          if (e.z > 0.15 && e.z < 0.78 && e.type !== 'chai' && e.type !== 'petrol') {
+            const idx = Math.max(0, Math.min(3, Math.round(e.lane + 1.5)));
+            occ[idx] = true;
+            if (e.type === 'chinchi') chinchis.push({ e, idx });
+          }
+        }
+        if (chinchis.length === 0) { this.lastEval = 0; return; }
+        let topEval = -Infinity;
+        for (const { e, idx } of chinchis) {
+          if (e.aiCooldown > 0) continue;
+          let bestAct = 'STAY_LANE', bestVal = -Infinity;
+          for (const act of this.ACTIONS) {
+            const next = [...occ];
+            if (act === 'SWERVE_LEFT' && idx > 0 && !next[idx - 1]) { next[idx] = false; next[idx - 1] = true; }
+            else if (act === 'SWERVE_RIGHT' && idx < 3 && !next[idx + 1]) { next[idx] = false; next[idx + 1] = true; }
+            if (next.filter(x => !x).length === 0) continue;
+            const val = this.minimax(2, false, -Infinity, Infinity, next, pIdx);
+            if (val > bestVal) { bestVal = val; bestAct = act; }
+          }
+          topEval = Math.max(topEval, bestVal);
+          if (bestAct === 'SWERVE_LEFT' && idx > 0) { e.targetLane = Config.LANES[idx - 1]; e.aiCooldown = 1.6; }
+          else if (bestAct === 'SWERVE_RIGHT' && idx < 3) { e.targetLane = Config.LANES[idx + 1]; e.aiCooldown = 1.6; }
+          else if (bestAct === 'BRAKE_CHECK') { e.brakeCheck = 0.7; e.aiCooldown = 1.6; }
+        }
+        this.lastEval = topEval === -Infinity ? 0 : topEval;
+      }
+    }
+
+    // =========================================================================
+    // 4. AUDIO ENGINE (Built-in Karachi Beat + Glass Shatter + .MP3 Loader)
     // =========================================================================
     class AudioEngine {
       constructor() {
-        this.ctx = null; this.master = null; this.muted = false; this.volume = 0.7;
+        this.ctx = null; this.master = null; this.muted = false; this.pausedMusic = false;
         this.running = false; this.step = 0; this.customAudio = null;
         this.engineOsc = null; this.engineGain = null;
       }
       init() {
         if (this.ctx) return;
         this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = this.volume;
+        this.master = this.ctx.createGain(); this.master.gain.value = 0.65;
         this.master.connect(this.ctx.destination);
-
-        // Continuous CG-125 engine hum
-        this.engineOsc = this.ctx.createOscillator();
-        this.engineGain = this.ctx.createGain();
-        this.engineOsc.type = 'sawtooth';
-        this.engineOsc.frequency.value = 55;
-        this.engineGain.gain.value = 0;
-        this.engineOsc.connect(this.engineGain);
-        this.engineGain.connect(this.master);
-        this.engineOsc.start();
+        this.engineOsc = this.ctx.createOscillator(); this.engineGain = this.ctx.createGain();
+        this.engineOsc.type = 'sawtooth'; this.engineOsc.frequency.value = 55; this.engineGain.gain.value = 0;
+        this.engineOsc.connect(this.engineGain); this.engineGain.connect(this.master); this.engineOsc.start();
       }
       start() {
         this.init();
@@ -302,30 +635,34 @@
         this.running = true;
         setInterval(() => this.tick(), 140);
       }
-      setVolume(v) {
-        this.volume = v;
-        if (this.master) this.master.gain.value = this.muted ? 0 : v;
-        if (this.customAudio) this.customAudio.volume = v;
+      togglePlayPause() {
+        this.pausedMusic = !this.pausedMusic;
+        document.getElementById('play-audio-btn').textContent = this.pausedMusic ? '▶' : '⏸';
+        if (this.customAudio) {
+          if (this.pausedMusic) this.customAudio.pause();
+          else this.customAudio.play();
+        }
       }
       toggleMute() {
         this.muted = !this.muted;
         document.getElementById('mute-btn').textContent = this.muted ? '🔇' : '🔊';
-        if (this.master) this.master.gain.value = this.muted ? 0 : this.volume;
+        if (this.master) this.master.gain.value = this.muted ? 0 : 0.65;
         if (this.customAudio) this.customAudio.muted = this.muted;
       }
       updateEngine(speed, playing) {
         if (!this.engineOsc) return;
         this.engineOsc.frequency.setTargetAtTime(48 + speed * 0.65, this.ctx.currentTime, 0.05);
-        this.engineGain.gain.setTargetAtTime(playing && !this.muted ? 0.035 : 0, this.ctx.currentTime, 0.08);
+        this.engineGain.gain.setTargetAtTime(playing && !this.muted ? 0.032 : 0, this.ctx.currentTime, 0.08);
       }
       loadMP3(file) {
         if (this.customAudio) this.customAudio.pause();
         this.customAudio = new Audio(URL.createObjectURL(file));
-        this.customAudio.loop = true; this.customAudio.volume = this.volume; this.customAudio.muted = this.muted;
+        this.customAudio.loop = true; this.customAudio.muted = this.muted;
+        this.pausedMusic = false; document.getElementById('play-audio-btn').textContent = '⏸';
         this.customAudio.play();
       }
       tone(f, d, type = 'sawtooth', vol = 0.05) {
-        if (!this.ctx || this.muted) return;
+        if (!this.ctx || this.muted || !Number.isFinite(f) || !Number.isFinite(d)) return;
         const now = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
         o.type = type; o.frequency.setValueAtTime(f, now);
         g.gain.setValueAtTime(0.001, now); g.gain.exponentialRampToValueAtTime(vol, now + 0.015);
@@ -343,50 +680,43 @@
       sfxHorn() { this.tone(540, 0.1, 'square', 0.045); setTimeout(() => this.tone(680, 0.12, 'square', 0.045), 75); }
       sfxThud() { this.tabla(false); }
       sfxChai() { this.tone(587, 0.12, 'triangle', 0.08); setTimeout(() => this.tone(880, 0.16, 'triangle', 0.07), 65); }
+      sfxRefuel() { this.tone(440, 0.1, 'sine', 0.08); setTimeout(() => this.tone(660, 0.16, 'sine', 0.08), 80); }
+      sfxGlassShatter() {
+        if (!this.ctx || this.muted) return;
+        const now = this.ctx.currentTime, buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.35, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.09));
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter(); filt.type = 'highpass'; filt.frequency.value = 1800;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.35, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        src.connect(filt); filt.connect(g); g.connect(this.master); src.start(now);
+      }
       tick() {
-        if (!this.running || this.muted || this.customAudio) return;
+        if (!this.running || this.muted || this.pausedMusic || this.customAudio) return;
         const s = this.step % 16;
         if (s === 0 || s === 6 || s === 10) this.tabla(false);
         if (s === 3 || s === 8 || s === 12 || s === 14) this.tabla(true);
         const bass = [55, 55, 65.41, 73.42, 55, 55, 82.41, 73.42];
-        if (s % 2 === 0) this.tone(bass[(this.step / 2) % bass.length], 0.17, 'sawtooth', 0.04);
+        const bIdx = Math.floor(this.step / 2) % bass.length;
+        if (s % 2 === 0) this.tone(bass[bIdx], 0.17, 'sawtooth', 0.04);
+        if (s % 4 === 1) this.tone(bass[bIdx] * 4, 0.12, 'triangle', 0.025);
         this.step++;
       }
     }
 
     // =========================================================================
-    // 3. INPUT HANDLER
-    // =========================================================================
-    class InputHandler {
-      constructor(onJump, onRestart, onPause, onMute) {
-        this.keys = {};
-        window.addEventListener('keydown', (e) => {
-          this.keys[e.code] = true;
-          if (e.code === 'Space') {
-            e.preventDefault();
-            onJump();
-          } else if (e.code === 'Enter') {
-            onRestart();
-          }
-          if (e.code === 'KeyP' || e.code === 'Escape') onPause();
-          if (e.code === 'KeyM') onMute();
-        });
-        window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
-        document.querySelectorAll('.t-btn').forEach(b => {
-          const c = b.dataset.key;
-          b.addEventListener('touchstart', (e) => { e.preventDefault(); this.keys[c] = true; if (c === 'Space') onJump(); });
-          b.addEventListener('touchend', (e) => { e.preventDefault(); this.keys[c] = false; });
-        });
-      }
-    }
-
-    // =========================================================================
-    // 4. RENDERER (GTA VI Sunset + Parallax Skyline + Red Honda CG 125)
+    // 5. RENDERER (Clipped Road + Zero Stray Lines + Shattered Helmet Visor)
     // =========================================================================
     class Renderer {
-      constructor(canvas) {
-        this.canvas = canvas;
-        this.ctx = canvas.getContext('2d');
+      constructor() {
+        this.canvas = document.getElementById('game');
+        this.ctx = this.canvas.getContext('2d');
+        this.mapCanvas = document.getElementById('map-canvas');
+        this.mapCtx = this.mapCanvas.getContext('2d');
+        this.miniCanvas = document.getElementById('minimap-canvas');
+        this.miniCtx = this.miniCanvas.getContext('2d');
+        this.visorCanvas = document.getElementById('visor-canvas');
+        this.visorCtx = this.visorCanvas.getContext('2d');
         this.W = 0; this.H = 0; this.dpr = 1;
         this.resize();
         window.addEventListener('resize', () => this.resize());
@@ -396,20 +726,111 @@
         this.W = window.innerWidth; this.H = window.innerHeight;
         this.canvas.width = Math.floor(this.W * this.dpr);
         this.canvas.height = Math.floor(this.H * this.dpr);
+        this.visorCanvas.width = Math.floor(this.W * this.dpr);
+        this.visorCanvas.height = Math.floor(this.H * this.dpr);
         this.resetTransform();
       }
       resetTransform() {
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        this.visorCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       }
       project(laneX, z) {
-        const hY = this.H * 0.42;
-        const cz = Math.max(0, Math.min(1.3, z));
+        const hY = this.H * 0.42, cz = Math.max(0, Math.min(1.3, z));
         const y = hY + Math.pow(cz, 1.55) * (this.H - hY);
         const halfW = this.W * (0.045 + Math.pow(cz, 1.38) * 0.45);
         return { x: this.W * 0.5 + (laneX / 2) * halfW, y, scale: 0.12 + Math.pow(cz, 1.35) * 1.1 };
       }
+      drawShatteredVisor(impactX, impactY) {
+        const c = this.visorCtx, W = this.W, H = this.H;
+        c.clearRect(0, 0, W, H);
+        // Spiderweb cracks radiating from impact point
+        const rays = 18;
+        for (let r = 0; r < rays; r++) {
+          const baseA = (r / rays) * Math.PI * 2 + (Math.random() - 0.5) * 0.2;
+          let cx = impactX, cy = impactY;
+          c.beginPath();
+          c.moveTo(cx, cy);
+          for (let seg = 1; seg <= 6; seg++) {
+            const dist = seg * (Math.max(W, H) * 0.11);
+            const jitter = (Math.random() - 0.5) * 0.16;
+            cx = impactX + Math.cos(baseA + jitter) * dist;
+            cy = impactY + Math.sin(baseA + jitter) * dist;
+            c.lineTo(cx, cy);
+          }
+          c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          c.lineWidth = r % 3 === 0 ? 2.6 : 1.3;
+          c.stroke();
+          c.closePath();
+
+          // Prismatic cyan/pink refraction highlight
+          c.beginPath();
+          c.moveTo(impactX + 2, impactY + 2);
+          c.lineTo(impactX + Math.cos(baseA) * 180, impactY + Math.sin(baseA) * 180);
+          c.strokeStyle = r % 2 === 0 ? 'rgba(0, 240, 255, 0.35)' : 'rgba(255, 42, 133, 0.35)';
+          c.lineWidth = 1;
+          c.stroke();
+          c.closePath();
+        }
+        // Concentric glass shatter rings
+        [65, 140, 240].forEach(rad => {
+          c.beginPath();
+          for (let a = 0; a <= Math.PI * 2 + 0.2; a += 0.35) {
+            const rr = rad + (Math.random() - 0.5) * 18;
+            const px = impactX + Math.cos(a) * rr, py = impactY + Math.sin(a) * rr;
+            if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.strokeStyle = 'rgba(255, 255, 255, 0.65)'; c.lineWidth = 1.4; c.stroke(); c.closePath();
+        });
+      }
+      drawKarachiBriefingMap(t) {
+        const c = this.mapCtx, w = 600, h = 170;
+        c.clearRect(0, 0, w, h);
+        c.fillStyle = '#0D1B3E'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#1E0E30';
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(w, 0); c.lineTo(w, 120);
+        c.quadraticCurveTo(440, 144, 320, 128); c.quadraticCurveTo(180, 114, 0, 146); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(0, 240, 255, 0.35)'; c.lineWidth = 2; c.stroke();
+
+        const pts = [[540, 40], [430, 54], [310, 70], [220, 94], [125, 124]];
+        c.strokeStyle = 'rgba(255, 42, 133, 0.45)'; c.lineWidth = 6;
+        c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+        c.strokeStyle = Config.PALETTE.cyan; c.lineWidth = 2.5;
+        c.setLineDash([10, 6]); c.lineDashOffset = -t * 36;
+        c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+        c.setLineDash([]);
+
+        const labels = ['MALIR HALT', 'DRIGH RD', 'KARSAZ', 'BALOCH COLONY', 'COLABS DHA PH-5 (AI BAITHAK)'];
+        pts.forEach(([x, y], i) => {
+          const isDest = i === pts.length - 1;
+          c.fillStyle = isDest ? Config.PALETTE.pink : Config.PALETTE.peach;
+          c.beginPath(); c.arc(x, y, isDest ? 7 + Math.sin(t * 6) * 2 : 4, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#fff'; c.font = 'bold 9.5px Chakra Petch';
+          c.fillText(labels[i], isDest ? x - 60 : x - 24, y - 10);
+        });
+      }
+      drawMinimap(state, t) {
+        const c = this.miniCtx, w = 146, h = 104;
+        c.fillStyle = '#12071E'; c.fillRect(0, 0, w, h);
+        c.fillStyle = '#26143C'; c.fillRect(38, 0, 70, h);
+        c.strokeStyle = Config.PALETTE.cyan; c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(38, 0); c.lineTo(38, h); c.moveTo(108, 0); c.lineTo(108, h); c.stroke();
+        for (const e of state.entities) {
+          if (e.z > 0.05 && e.z < 0.95) {
+            const mx = 73 + (e.lane / 2) * 30, my = e.z * h;
+            c.fillStyle = e.type === 'chai' ? Config.PALETTE.cyan : e.type === 'petrol' ? Config.PALETTE.amber : e.type === 'pothole' ? Config.PALETTE.orange : Config.PALETTE.pink;
+            c.fillRect(mx - 3, my - 3, 6, 6);
+          }
+        }
+        const px = 73 + (state.player.x / 2) * 30;
+        c.fillStyle = '#fff';
+        c.beginPath(); c.moveTo(px, 82); c.lineTo(px - 5, 92); c.lineTo(px + 5, 92); c.closePath(); c.fill();
+        c.fillStyle = Config.PALETTE.pink;
+        c.beginPath(); c.arc(73, 10, 4 + Math.sin(t * 7) * 1.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff'; c.font = 'bold 8px Chakra Petch'; c.fillText('AI BAITHAK', 48, 22);
+      }
       drawScene(state) {
         const { ctx, W, H } = this;
+        const horizonY = H * 0.42;
         const nowSec = performance.now() * 0.001;
         this.resetTransform();
         ctx.clearRect(0, 0, W, H);
@@ -419,70 +840,60 @@
           ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
         }
 
-        // Sky Gradient
-        const sky = ctx.createLinearGradient(0, 0, 0, H * 0.44);
+        // Sky Gradient & Giant Sun
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 10);
         sky.addColorStop(0, Config.PALETTE.skyTop);
         sky.addColorStop(0.55, Config.PALETTE.skyMid);
         sky.addColorStop(1, Config.PALETTE.skyBot);
-        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.44);
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizonY + 10);
 
-        // Giant Setting Sun
         const sunR = Math.min(W, H) * 0.15;
         const bloom = ctx.createRadialGradient(W * 0.5, H * 0.35, sunR * 0.45, W * 0.5, H * 0.35, sunR * 1.75);
         bloom.addColorStop(0, 'rgba(255, 246, 229, 0.38)'); bloom.addColorStop(1, 'rgba(255, 246, 229, 0)');
         ctx.fillStyle = bloom; ctx.beginPath(); ctx.arc(W * 0.5, H * 0.35, sunR * 1.75, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = Config.PALETTE.sun; ctx.beginPath(); ctx.arc(W * 0.5, H * 0.35, sunR, 0, Math.PI * 2); ctx.fill();
 
-        // Far Skyline (#C84B7A) with spires & lit window grids
+        // Multi-Layer Skyline
         for (let bx = 0; bx < W; bx += 52) {
-          const bh = 42 + ((bx * 41) % 86);
-          const topY = H * 0.42 - bh;
-          ctx.fillStyle = Config.PALETTE.farCity;
-          ctx.fillRect(bx, topY, 46, bh);
-          if (bx % 104 === 0) {
-            ctx.fillRect(bx + 21, topY - 16, 4, 16);
-          }
-          ctx.fillStyle = 'rgba(255, 214, 224, 0.38)';
-          for (let wy = topY + 8; wy < H * 0.40; wy += 9) {
+          const bh = 42 + ((bx * 41) % 86), topY = horizonY - bh;
+          ctx.fillStyle = Config.PALETTE.farCity; ctx.fillRect(bx, topY, 46, bh);
+          if (bx % 104 === 0) ctx.fillRect(bx + 21, topY - 16, 4, 16);
+          ctx.fillStyle = 'rgba(255, 214, 224, 0.36)';
+          for (let wy = topY + 8; wy < horizonY - 4; wy += 9) {
             for (let wx = bx + 7; wx < bx + 38; wx += 11) ctx.fillRect(wx, wy, 5, 4);
           }
         }
-        // Mid Skyline (#8F2D56)
         for (let bx = 18; bx < W; bx += 68) {
           const bh = 24 + ((bx * 29) % 46);
-          ctx.fillStyle = Config.PALETTE.midCity;
-          ctx.fillRect(bx, H * 0.42 - bh, 56, bh);
-          ctx.fillStyle = 'rgba(255, 195, 113, 0.25)';
-          for (let wy = H * 0.42 - bh + 6; wy < H * 0.40; wy += 10) ctx.fillRect(bx + 8, wy, 14, 3);
+          ctx.fillStyle = Config.PALETTE.midCity; ctx.fillRect(bx, horizonY - bh, 56, bh);
         }
 
-        // Road & Sunset Reflection
-        ctx.fillStyle = '#14081E'; ctx.fillRect(0, H * 0.42, W, H * 0.58);
-        const tL = this.project(-2, 0).x, tR = this.project(2, 0).x, bL = this.project(-2, 1).x, bR = this.project(2, 1).x;
-        ctx.fillStyle = Config.PALETTE.asphalt;
-        ctx.beginPath(); ctx.moveTo(tL, H * 0.42); ctx.lineTo(tR, H * 0.42); ctx.lineTo(bR, H); ctx.lineTo(bL, H); ctx.closePath(); ctx.fill();
+        // CLIP ROAD & TRAFFIC TO BELOW HORIZON (Prevents any stray lines into sky)
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, horizonY, W, H - horizonY);
+        ctx.clip();
 
-        const refl = ctx.createLinearGradient(0, H * 0.42, 0, H * 0.78);
-        refl.addColorStop(0, 'rgba(255, 94, 126, 0.24)');
-        refl.addColorStop(0.5, 'rgba(255, 122, 89, 0.12)');
-        refl.addColorStop(1, 'rgba(255, 78, 120, 0)');
+        ctx.fillStyle = '#14081E'; ctx.fillRect(0, horizonY, W, H - horizonY);
+        const tL = this.project(-2, 0).x, tR = this.project(2, 0).x, bL = this.project(-2, 1).x, bR = this.project(2, 1).x;
+
+        ctx.beginPath(); ctx.moveTo(tL, horizonY); ctx.lineTo(tR, horizonY); ctx.lineTo(bR, H); ctx.lineTo(bL, H); ctx.closePath();
+        ctx.fillStyle = Config.PALETTE.asphalt; ctx.fill();
+
+        const refl = ctx.createLinearGradient(0, horizonY, 0, H * 0.78);
+        refl.addColorStop(0, 'rgba(255, 94, 126, 0.24)'); refl.addColorStop(1, 'rgba(255, 78, 120, 0)');
         ctx.fillStyle = refl; ctx.fill();
 
-        // Neon-accented Side Curbs
-        const cL = this.project(-2.12, 1).x, cR = this.project(2.12, 1).x;
-        ctx.fillStyle = '#2A1238';
-        ctx.beginPath(); ctx.moveTo(tL - 4, H * 0.42); ctx.lineTo(tL, H * 0.42); ctx.lineTo(bL, H); ctx.lineTo(cL, H); ctx.closePath(); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(tR, H * 0.42); ctx.lineTo(tR + 4, H * 0.42); ctx.lineTo(cR, H); ctx.lineTo(bR, H); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(tL, horizonY); ctx.lineTo(bL, H);
+        ctx.strokeStyle = Config.PALETTE.pink; ctx.lineWidth = 4; ctx.stroke(); ctx.closePath();
 
-        ctx.strokeStyle = Config.PALETTE.pink; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(tL, H * 0.42); ctx.lineTo(bL, H); ctx.stroke();
-        ctx.strokeStyle = Config.PALETTE.cyan;
-        ctx.beginPath(); ctx.moveTo(tR, H * 0.42); ctx.lineTo(bR, H); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tR, horizonY); ctx.lineTo(bR, H);
+        ctx.strokeStyle = Config.PALETTE.cyan; ctx.lineWidth = 4; ctx.stroke(); ctx.closePath();
 
-        // Overhead Karachi Pedestrian Bridge (clean, only rendered mid-route)
-        const bridgeZ = (state.roadOffset * 0.5) % 1;
-        if (bridgeZ > 0.12 && bridgeZ < 0.92) {
-          const bl = this.project(-2.15, bridgeZ), br = this.project(2.15, bridgeZ), bh = 74 * bl.scale;
+        // Overhead Bridge
+        const bz = (state.roadOffset * 0.5) % 1;
+        if (bz > 0.14 && bz < 0.92) {
+          const bl = this.project(-2.15, bz), br = this.project(2.15, bz), bh = 74 * bl.scale;
           ctx.fillStyle = '#281036';
           ctx.fillRect(bl.x, bl.y - bh, br.x - bl.x, 12 * bl.scale);
           ctx.fillRect(bl.x, bl.y - bh, 8 * bl.scale, bh);
@@ -491,7 +902,7 @@
           ctx.fillRect(bl.x + 12 * bl.scale, bl.y - bh + 4 * bl.scale, (br.x - bl.x) - 24 * bl.scale, 2 * bl.scale);
         }
 
-        // Lane dividers, Streetlamps, Palms & Neon Signs
+        // Lane Dividers, Palms & Neon Signs
         for (let i = 0; i < 14; i++) {
           const z = ((i / 14) + state.roadOffset / 14 * 2) % 1;
           if (z < 0.04) continue;
@@ -500,235 +911,185 @@
             ctx.fillStyle = lx === 0 ? 'rgba(255, 195, 113, 0.55)' : 'rgba(255,255,255,0.35)';
             ctx.fillRect(lp.x - 2 * lp.scale, lp.y, 4 * lp.scale, 18 * lp.scale);
           });
-
-          // Swaying Foreground Palm Trees & Streetlamps & Neon Signs
           if (i % 3 === 0 && z > 0.08) {
             const side = i % 2 === 0 ? -2.45 : 2.45, sp = this.project(side, z);
             const sway = Math.sin(nowSec * 2 + i) * 5 * sp.scale;
             ctx.fillStyle = Config.PALETTE.palm;
             ctx.fillRect(sp.x - 4 * sp.scale, sp.y - 98 * sp.scale, 8 * sp.scale, 98 * sp.scale);
-            ctx.save();
-            ctx.translate(sp.x + sway, sp.y - 98 * sp.scale);
+            ctx.save(); ctx.translate(sp.x + sway, sp.y - 98 * sp.scale);
             for (let f = 0; f < 5; f++) {
               ctx.rotate((Math.PI * 2) / 5);
-              ctx.beginPath(); ctx.ellipse(14 * sp.scale, 0, 18 * sp.scale, 5 * sp.scale, 0.2, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(14 * sp.scale, 0, 18 * sp.scale, 5 * sp.scale, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.closePath();
             }
             ctx.restore();
-
-            // Glowing streetlamp
-            const lp = this.project(side * 0.88, z);
-            ctx.fillStyle = '#3B1D4A';
-            ctx.fillRect(lp.x - 2 * lp.scale, lp.y - 60 * lp.scale, 4 * lp.scale, 60 * lp.scale);
-            ctx.fillStyle = i % 2 === 0 ? Config.PALETTE.peach : Config.PALETTE.cyan;
-            ctx.beginPath(); ctx.arc(lp.x, lp.y - 60 * lp.scale, 5 * lp.scale, 0, Math.PI * 2); ctx.fill();
-
-            if (z > 0.24) {
-              const signText = Config.SIGNS[i % Config.SIGNS.length];
+            if (z > 0.25) {
+              const txt = Config.SIGNS[i % Config.SIGNS.length];
               ctx.fillStyle = 'rgba(20, 4, 30, 0.85)';
-              ctx.fillRect(sp.x - 40 * sp.scale, sp.y - 56 * sp.scale, 80 * sp.scale, 18 * sp.scale);
+              ctx.fillRect(sp.x - 38 * sp.scale, sp.y - 54 * sp.scale, 76 * sp.scale, 18 * sp.scale);
               ctx.strokeStyle = i % 2 === 0 ? Config.PALETTE.pink : Config.PALETTE.cyan;
               ctx.lineWidth = Math.max(1, 1.5 * sp.scale);
-              ctx.strokeRect(sp.x - 40 * sp.scale, sp.y - 56 * sp.scale, 80 * sp.scale, 18 * sp.scale);
-              ctx.fillStyle = ctx.strokeStyle;
-              ctx.font = `bold ${Math.max(8, Math.floor(11 * sp.scale))}px Chakra Petch`;
-              ctx.textAlign = 'center';
-              ctx.fillText(signText, sp.x, sp.y - 43 * sp.scale);
-              ctx.textAlign = 'left';
+              ctx.strokeRect(sp.x - 38 * sp.scale, sp.y - 54 * sp.scale, 76 * sp.scale, 18 * sp.scale);
+              ctx.fillStyle = ctx.strokeStyle; ctx.font = `bold ${Math.max(8, Math.floor(11 * sp.scale))}px Chakra Petch`;
+              ctx.textAlign = 'center'; ctx.fillText(txt, sp.x, sp.y - 41 * sp.scale); ctx.textAlign = 'left';
             }
           }
         }
 
-        // Nitro speed-blur lines
-        if (state.player.boost) {
-          ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
-          ctx.lineWidth = 2;
-          for (let s = 0; s < 10; s++) {
-            const sx = ((s * 173 + nowSec * 900) % W);
-            const sy = H * 0.48 + ((s * 97) % (H * 0.48));
-            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + (sx - W * 0.5) * 0.15, sy + 28); ctx.stroke();
-          }
-        }
-
-        // Entities
+        // Pre-Rendered Entities
         state.entities.sort((a, b) => a.z - b.z);
         for (const e of state.entities) {
           const p = this.project(e.lane, e.z), s = p.scale;
-          ctx.lineWidth = Math.max(1, 1.8 * s);
-          ctx.strokeStyle = Config.PALETTE.outline;
-          if (e.type === 'pothole') {
-            // Textured road crack / manhole + orange warning cones
-            ctx.fillStyle = '#08040C'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 26 * s, 10 * s, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = Config.PALETTE.orange; ctx.stroke();
-            ctx.fillStyle = '#FF6D00';
-            ctx.beginPath(); ctx.moveTo(p.x - 28 * s, p.y); ctx.lineTo(p.x - 22 * s, p.y); ctx.lineTo(p.x - 25 * s, p.y - 14 * s); ctx.closePath(); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(p.x + 22 * s, p.y); ctx.lineTo(p.x + 28 * s, p.y); ctx.lineTo(p.x + 25 * s, p.y - 14 * s); ctx.closePath(); ctx.fill();
-          } else if (e.type === 'chai') {
-            ctx.fillStyle = Config.PALETTE.cyan; ctx.beginPath(); ctx.arc(p.x, p.y - 18 * s, 14 * s, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#fff'; ctx.fillRect(p.x - 7 * s, p.y - 24 * s, 14 * s, 14 * s);
-          } else if (e.type === 'bus') {
-            // Karachi W-11 Bus: Roof luggage rack, rear windshield, truck-art stripes, brake lights
-            ctx.fillStyle = '#1565C0'; ctx.fillRect(p.x - 38 * s, p.y - 76 * s, 76 * s, 72 * s);
-            ctx.strokeRect(p.x - 38 * s, p.y - 76 * s, 76 * s, 72 * s);
-            // Roof luggage rack
-            ctx.fillStyle = '#B8C2CC'; ctx.fillRect(p.x - 34 * s, p.y - 83 * s, 68 * s, 7 * s);
-            ctx.strokeRect(p.x - 34 * s, p.y - 83 * s, 68 * s, 7 * s);
-            // Rear windshield
-            ctx.fillStyle = '#1B2845'; ctx.fillRect(p.x - 30 * s, p.y - 68 * s, 60 * s, 20 * s);
-            // Truck-art patterns & W-11 stripe
-            ctx.fillStyle = '#FFCA28'; ctx.fillRect(p.x - 38 * s, p.y - 44 * s, 76 * s, 14 * s);
-            ctx.fillStyle = '#FF2A85'; ctx.fillRect(p.x - 28 * s, p.y - 40 * s, 14 * s, 6 * s);
-            ctx.fillStyle = '#00F0FF'; ctx.fillRect(p.x + 14 * s, p.y - 40 * s, 14 * s, 6 * s);
-            // Twin rear tires & glowing brake lights
-            ctx.fillStyle = '#111'; ctx.fillRect(p.x - 35 * s, p.y - 6 * s, 12 * s, 8 * s); ctx.fillRect(p.x + 23 * s, p.y - 6 * s, 12 * s, 8 * s);
-            ctx.fillStyle = '#FF1744'; ctx.fillRect(p.x - 32 * s, p.y - 16 * s, 14 * s, 7 * s); ctx.fillRect(p.x + 18 * s, p.y - 16 * s, 14 * s, 7 * s);
-          } else if (e.type === 'wrongway') {
-            // Oncoming wrong-way motorcycle with bright headlight beam
-            ctx.fillStyle = '#14041E'; ctx.fillRect(p.x - 8 * s, p.y - 34 * s, 16 * s, 34 * s);
-            ctx.fillStyle = Config.PALETTE.pink; ctx.fillRect(p.x - 10 * s, p.y - 48 * s, 20 * s, 18 * s);
-            ctx.fillStyle = '#FFF6E5'; ctx.beginPath(); ctx.arc(p.x, p.y - 26 * s, 6 * s, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(255, 246, 229, 0.28)';
-            ctx.beginPath(); ctx.moveTo(p.x - 5 * s, p.y - 24 * s); ctx.lineTo(p.x + 5 * s, p.y - 24 * s); ctx.lineTo(p.x + 18 * s, p.y + 8 * s); ctx.lineTo(p.x - 18 * s, p.y + 8 * s); ctx.closePath(); ctx.fill();
-          } else {
-            // Chinchi Rickshaw: 3-wheeler canopy, truck-art stripes, twin rear wheels & mudflaps, blinking LEDs
-            ctx.fillStyle = '#111';
-            ctx.fillRect(p.x - 22 * s, p.y - 10 * s, 8 * s, 12 * s); // Left rear wheel + mudflap
-            ctx.fillRect(p.x + 14 * s, p.y - 10 * s, 8 * s, 12 * s); // Right rear wheel + mudflap
-            // Canopy & lower body
-            ctx.fillStyle = '#00C853';
-            ctx.beginPath(); ctx.moveTo(p.x - 20 * s, p.y - 8 * s); ctx.lineTo(p.x + 20 * s, p.y - 8 * s); ctx.lineTo(p.x + 16 * s, p.y - 46 * s); ctx.lineTo(p.x - 16 * s, p.y - 46 * s); ctx.closePath(); ctx.fill(); ctx.stroke();
-            // Rear passenger opening
-            ctx.fillStyle = '#1A0F28'; ctx.fillRect(p.x - 12 * s, p.y - 40 * s, 24 * s, 16 * s);
-            // Truck-art decorative stripes
-            ctx.fillStyle = '#FFCA28'; ctx.fillRect(p.x - 18 * s, p.y - 22 * s, 36 * s, 5 * s);
-            ctx.fillStyle = '#FF2A85'; ctx.fillRect(p.x - 18 * s, p.y - 16 * s, 36 * s, 4 * s);
-            // Blinking neon LED taillights
-            ctx.fillStyle = Math.floor(nowSec * 8) % 2 === 0 ? Config.PALETTE.cyan : Config.PALETTE.pink;
-            ctx.fillRect(p.x - 16 * s, p.y - 12 * s, 8 * s, 4 * s);
-            ctx.fillRect(p.x + 8 * s, p.y - 12 * s, 8 * s, 4 * s);
+          const spr = SpriteFactory.sprites[e.type];
+          if (spr) {
+            const dw = spr.width * s * 0.72, dh = spr.height * s * 0.72;
+            ctx.drawImage(spr, p.x - dw / 2, p.y - dh + 4 * s, dw, dh);
+            if (e.type === 'chinchi') {
+              ctx.fillStyle = Math.floor(nowSec * 8) % 2 === 0 ? Config.PALETTE.cyan : Config.PALETTE.pink;
+              ctx.fillRect(p.x - 15 * s, p.y - 10 * s, 8 * s, 4 * s);
+              ctx.fillRect(p.x + 7 * s, p.y - 10 * s, 8 * s, 4 * s);
+            }
           }
         }
 
-        // Particles
-        for (const p of state.particles) {
-          ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2)); ctx.fillRect(p.x, p.y, 5, 5);
+        // Exhaust / Spark Particles
+        for (const pt of state.particles) {
+          ctx.beginPath();
+          ctx.fillStyle = pt.color; ctx.globalAlpha = Math.max(0, Math.min(1, pt.life * 2));
+          ctx.arc(pt.x, pt.y, pt.size || 3.5, 0, Math.PI * 2); ctx.fill(); ctx.closePath();
         }
         ctx.globalAlpha = 1;
 
-        // HERO: Candy Red Honda CG 125 & Shapater Rider
-        this.drawCG125(state);
+        // Player: Pre-rendered 2024 Candy Red Honda CG 125
+        const bp = this.project(state.player.x, 0.88), bx = bp.x, by = H * 0.88 - state.player.y * 5;
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(state.player.lean);
+        if (state.player.wheelie) ctx.scale(1, 1.09);
+        ctx.beginPath(); ctx.fillStyle = 'rgba(0,0,0,0.48)';
+        ctx.ellipse(0, state.player.y * 5 + 8, 25, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.closePath();
+        const cg = SpriteFactory.sprites.cg125;
+        ctx.drawImage(cg, -cg.width / 2, -cg.height + 10);
+        if (state.player.boost) {
+          ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(21, 0); ctx.lineTo(16.5, 18 + Math.random() * 10); ctx.closePath();
+          ctx.fillStyle = Math.random() < 0.5 ? Config.PALETTE.cyan : Config.PALETTE.orange; ctx.fill();
+        }
+        ctx.restore();
 
-        // Popups
+        // Popups (26px Anton with dark key-art outline)
         for (const pop of state.popups) {
-          ctx.fillStyle = pop.color; ctx.font = 'italic 900 20px Montserrat'; ctx.textAlign = 'center';
+          ctx.font = '26px Anton'; ctx.textAlign = 'center';
+          ctx.lineWidth = 4; ctx.strokeStyle = '#14041E';
+          ctx.strokeText(pop.text, pop.x, pop.y);
+          ctx.fillStyle = pop.color;
           ctx.fillText(pop.text, pop.x, pop.y);
         }
-        ctx.restore();
-      }
 
-      drawCG125(state) {
-        const { ctx, H } = this;
-        const p = state.player;
-        const bp = this.project(p.x, 0.88), bx = bp.x, by = H * 0.88 - p.y * 5;
-        ctx.save(); ctx.translate(bx, by); ctx.rotate(p.lean);
-        if (p.boost) ctx.scale(1, 1.06); // Wheelie pitch
+        ctx.restore(); // End Road Clip
+        ctx.restore(); // End Camera Shake
 
-        // Detached ground shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.48)';
-        ctx.beginPath(); ctx.ellipse(0, p.y * 5 + 10, 26, 8, 0, 0, Math.PI * 2); ctx.fill();
-
-        ctx.lineWidth = 2; ctx.strokeStyle = Config.PALETTE.outline;
-
-        // Rear Tire with animated spinning tread
-        ctx.fillStyle = '#15151A'; ctx.fillRect(-8, -28, 16, 34); ctx.strokeRect(-8, -28, 16, 34);
-        ctx.fillStyle = '#2E2E38';
-        const treadOffset = (state.roadOffset * 18) % 8;
-        for (let ty = -26 + treadOffset; ty < 4; ty += 8) ctx.fillRect(-6, ty, 12, 3);
-
-        // Twin Chrome Rear Shock Springs
-        ctx.fillStyle = '#B8C2CC';
-        ctx.fillRect(-11, -34, 3, 14); ctx.fillRect(8, -34, 3, 14);
-
-        // Chrome Exhaust Silencer (right side) + Nitro Flame
-        ctx.fillStyle = '#D8DEE9'; ctx.fillRect(10, -24, 7, 24); ctx.strokeRect(10, -24, 7, 24);
-        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(11, -22, 2, 20);
-        if (p.boost) {
-          ctx.fillStyle = '#00F0FF';
-          ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(17, 0); ctx.lineTo(13.5, 16 + Math.random() * 8); ctx.closePath(); ctx.fill();
-        }
-
-        // Rear Fender & KHI-125 License Plate
-        ctx.fillStyle = '#222'; ctx.fillRect(-9, -30, 18, 6);
-        ctx.fillStyle = '#FFF6E5'; ctx.fillRect(-6, -24, 12, 7); ctx.strokeRect(-6, -24, 12, 7);
-        ctx.fillStyle = '#14041E'; ctx.font = 'bold 5px sans-serif'; ctx.fillText('KHI-125', -5, -19);
-
-        // Candy Red Tank & Side Panels + Specular Highlight + Wing Decal
-        ctx.fillStyle = state.bikeColor; ctx.fillRect(-12, -48, 24, 20); ctx.strokeRect(-12, -48, 24, 20);
-        ctx.fillStyle = '#FF758F'; ctx.fillRect(-10, -46, 5, 14);
-        ctx.fillStyle = '#FFF6E5'; ctx.fillRect(-9, -40, 18, 3);
-
-        // Glowing Crimson Tail-Light + Amber Indicators
-        ctx.fillStyle = 'rgba(255, 23, 68, 0.35)';
-        ctx.beginPath(); ctx.arc(0, -30, 10, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FF1744'; ctx.beginPath(); ctx.arc(0, -30, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#FFB300'; ctx.fillRect(-14, -31, 4, 4); ctx.fillRect(10, -31, 4, 4);
-
-        // Shapater Rider (Vice City Open-Collar Shirt + Dark Trousers)
-        ctx.fillStyle = '#1E1A2B'; ctx.fillRect(-10, -52, 20, 10);
-        ctx.fillStyle = '#4CC9F0'; ctx.fillRect(-13, -74, 26, 26); ctx.strokeRect(-13, -74, 26, 26);
-        ctx.fillStyle = '#FF2A85'; ctx.fillRect(-3, -74, 6, 12); // Open collar
-        ctx.fillStyle = '#14041E'; ctx.beginPath(); ctx.arc(0, -84, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        if (state.mode === 'MENU') this.drawKarachiBriefingMap(nowSec);
+        this.drawMinimap(state, nowSec);
       }
     }
 
     // =========================================================================
-    // 5. GAME ENGINE
+    // 6. GAME ENGINE
     // =========================================================================
     class GameEngine {
       constructor() {
-        this.renderer = new Renderer(document.getElementById('game'));
+        SpriteFactory.init();
+        this.renderer = new Renderer();
         this.audio = new AudioEngine();
-        this.input = new InputHandler(
-          () => this.jump(),
-          () => { if (this.mode === 'GAMEOVER') this.start(); },
-          () => { if (this.mode === 'PLAYING' || this.mode === 'PAUSED') this.togglePause(); },
-          () => this.audio.toggleMute()
-        );
+        this.ai = new AIMinimaxController();
+        this.keys = {};
         this.mode = 'MENU';
-        this.bikeColor = Config.PALETTE.candyRed;
-        this.bestScore = Number(localStorage.getItem('shapaterzBest') || 0);
+        this.bestScore = Number(localStorage.getItem('shapaterzBaithakBest') || 0);
         this.resetState();
-        this.bindUI();
+        this.bindInputs();
         this.last = performance.now();
         requestAnimationFrame((n) => this.loop(n));
       }
       resetState() {
-        this.score = 0; this.dist = 0; this.maxSpeed = 0; this.nearMisses = 0;
-        this.multiplier = 1; this.multTimer = 0; this.speed = 68; this.health = 100; this.nitro = 100;
-        this.roadOffset = 0; this.shake = 0; this.spawnTimer = 0; this.chaiTimer = 3;
-        this.player = { x: 0.5, vx: 0, lean: 0, y: 0, vy: 0, isJumping: false, boost: false };
-        this.crashCause = 'ROAD HAZARD';
+        this.score = 0; this.dist = 0; this.timeLeft = Config.TIME_LIMIT;
+        this.nearMisses = 0; this.multiplier = 1; this.multTimer = 0;
+        this.speed = 70; this.health = 100; this.nitro = 100; this.petrol = 100;
+        this.roadOffset = 0; this.shake = 0; this.spawnTimer = 0; this.pickupTimer = 2.8; this.aiTimer = 0;
+        this.endLockTimer = 0;
+        this.player = { x: 0.5, vx: 0, lean: 0, y: 0, vy: 0, isJumping: false, boost: false, wheelie: false };
         this.entities = []; this.particles = []; this.popups = [];
+        document.getElementById('visor-canvas').classList.remove('active');
+        document.getElementById('red-pulse').classList.remove('active');
+        document.getElementById('road-warning').classList.remove('active');
       }
-      bindUI() {
-        document.querySelectorAll('.chip').forEach(c => {
-          c.onclick = () => {
-            document.querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
-            c.classList.add('active'); this.bikeColor = c.dataset.color;
+      bindInputs() {
+        window.addEventListener('keydown', (e) => {
+          this.keys[e.code] = true;
+          if (e.code === 'Space') { e.preventDefault(); this.jump(); }
+          if (e.code === 'Enter' && (this.mode === 'CRASHED' || this.mode === 'VICTORY') && this.endLockTimer <= 0) this.start();
+          if ((e.code === 'KeyP' || e.code === 'Escape') && (this.mode === 'PLAYING' || this.mode === 'PAUSED')) this.togglePause();
+          if (e.code === 'KeyM') this.audio.toggleMute();
+        });
+        window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+        // Multi-touch support using changedTouches + visual press feedback
+        const activeTouches = new Map();
+        const touchUI = document.getElementById('touch-ui');
+        const autoDetectTouch = () => {
+          if (this.touchForced !== null) {
+            touchUI.classList.toggle('visible', this.touchForced);
+          } else {
+            const isMobile = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.innerWidth <= 900;
+            touchUI.classList.toggle('visible', isMobile);
+          }
+        };
+        this.touchForced = null;
+        autoDetectTouch();
+        window.addEventListener('resize', autoDetectTouch);
+
+        document.getElementById('touch-toggle-btn').onclick = () => {
+          this.touchForced = !touchUI.classList.contains('visible');
+          autoDetectTouch();
+        };
+
+        document.querySelectorAll('.t-btn').forEach(btn => {
+          const code = btn.dataset.key;
+          const releaseTouch = (e) => {
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+              if (activeTouches.get(t.identifier) === code) activeTouches.delete(t.identifier);
+            }
+            const stillHeld = Array.from(activeTouches.values()).includes(code);
+            if (!stillHeld) {
+              this.keys[code] = false;
+              btn.classList.remove('pressed');
+            }
           };
+          btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            for (const t of e.changedTouches) activeTouches.set(t.identifier, code);
+            this.keys[code] = true;
+            btn.classList.add('pressed');
+            if (code === 'Space') this.jump();
+          }, { passive: false });
+          btn.addEventListener('touchend', releaseTouch, { passive: false });
+          btn.addEventListener('touchcancel', releaseTouch, { passive: false });
+          // Mouse fallback for desktop testing
+          btn.addEventListener('mousedown', () => { this.keys[code] = true; btn.classList.add('pressed'); if (code === 'Space') this.jump(); });
+          btn.addEventListener('mouseup', () => { this.keys[code] = false; btn.classList.remove('pressed'); });
+          btn.addEventListener('mouseleave', () => { this.keys[code] = false; btn.classList.remove('pressed'); });
         });
         document.getElementById('play-btn').onclick = () => this.start();
         document.getElementById('retry-btn').onclick = () => this.start();
         document.getElementById('resume-btn').onclick = () => this.togglePause();
         document.getElementById('mute-btn').onclick = () => this.audio.toggleMute();
-        document.getElementById('vol-slider').oninput = (e) => this.audio.setVolume(Number(e.target.value));
+        document.getElementById('play-audio-btn').onclick = () => this.audio.togglePlayPause();
         document.getElementById('mp3-input').onchange = (e) => { if (e.target.files[0]) this.audio.loadMP3(e.target.files[0]); };
+        const aiPill = document.getElementById('ai-pill');
+        aiPill.onclick = () => { this.ai.enabled = !this.ai.enabled; aiPill.classList.toggle('off', !this.ai.enabled); };
       }
       start() {
         this.resetState(); this.mode = 'PLAYING';
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('end-screen').classList.add('hidden');
         document.getElementById('pause-screen').classList.add('hidden');
+        document.getElementById('play-audio-btn').textContent = '⏸';
         this.audio.start();
       }
       togglePause() {
@@ -737,32 +1098,40 @@
       }
       jump() {
         if (this.mode === 'PLAYING' && !this.player.isJumping) { this.player.vy = 14.5; this.player.isJumping = true; }
-        else if (this.mode === 'GAMEOVER') this.start();
+        else if ((this.mode === 'CRASHED' || this.mode === 'VICTORY') && this.endLockTimer <= 0) this.start();
       }
-      gameOver(cause = 'ROAD HAZARD') {
-        this.mode = 'GAMEOVER';
-        this.crashCause = cause;
-        this.health = 0;
-        this.shake = 0.4;
-        document.getElementById('hp-fill').style.width = '0%';
-        this.renderer.resetTransform();
-        const bp = this.renderer.project(this.player.x, 0.88);
-        for (let i = 0; i < 24; i++) {
-          this.particles.push({
-            x: bp.x, y: this.renderer.H * 0.88 - this.player.y * 5,
-            vx: (Math.random() - 0.5) * 180, vy: (Math.random() - 0.7) * 180,
-            life: 0.6, color: i % 2 === 0 ? Config.PALETTE.orange : Config.PALETTE.pink
-          });
+      endRun(victory, cause = '', crashed = false) {
+        if (this.mode !== 'PLAYING') return;
+        this.mode = victory ? 'VICTORY' : 'CRASHED';
+        this.endLockTimer = 0.45;
+        this.speed = 0;
+        this.shake = victory ? 0 : 0.45;
+        if (!victory) {
+          this.health = 0; document.getElementById('hp-fill').style.width = '0%';
+          document.getElementById('speed-val').textContent = '0';
+          if (crashed) {
+            const bp = this.renderer.project(this.player.x, 0.88);
+            this.renderer.drawShatteredVisor(bp.x, this.renderer.H * 0.55);
+            document.getElementById('visor-canvas').classList.add('active');
+            document.getElementById('red-pulse').classList.add('active');
+            this.audio.sfxGlassShatter();
+          }
         }
-        const final = Math.floor(this.score);
-        if (final > this.bestScore) { this.bestScore = final; localStorage.setItem('shapaterzBest', final); }
-        document.getElementById('end-title').textContent = 'BIKE WRECKED';
-        document.getElementById('end-sub').textContent = cause === 'BROKEN ROAD / MANHOLE'
-          ? 'YOU HIT A BROKEN ROAD / MANHOLE'
-          : `YOU CRASHED INTO A ${cause}`;
+        this.renderer.resetTransform();
+        const final = Math.floor(this.score + (victory ? this.timeLeft * 50 : 0));
+        if (final > this.bestScore) { this.bestScore = final; localStorage.setItem('shapaterzBaithakBest', final); }
+
+        document.getElementById('end-title').textContent = victory
+          ? 'MISSION PASSED!'
+          : crashed ? 'HELMET SHATTERED — DESTINATION INCOMPLETE' : 'RIDE STALLED — DESTINATION INCOMPLETE';
+        document.getElementById('end-sub').textContent = victory
+          ? 'ARRIVED AT AI BAITHAK — COLABS DHA PHASE 5 (RESPECT +)'
+          : cause;
+        document.getElementById('end-progress-msg').textContent = victory
+          ? '10.0 KM / 10.0 KM COMPLETED — WELCOME TO AI BAITHAK!'
+          : `COVERED ${this.dist.toFixed(1)} KM / ${Config.GOAL_KM.toFixed(1)} KM — FAILED TO REACH AI BAITHAK AT COLABS DHA PHASE 5`;
         document.getElementById('end-score').textContent = final.toLocaleString();
-        document.getElementById('end-dist').textContent = `${this.dist.toFixed(1)} KM`;
-        document.getElementById('end-spd').textContent = Math.floor(this.maxSpeed);
+        document.getElementById('end-rem').textContent = `${Math.max(0, Config.GOAL_KM - this.dist).toFixed(1)} KM`;
         document.getElementById('end-miss').textContent = this.nearMisses;
         document.getElementById('end-best').textContent = this.bestScore.toLocaleString();
         document.getElementById('end-screen').classList.remove('hidden');
@@ -771,52 +1140,61 @@
         requestAnimationFrame((n) => this.loop(n));
         const dt = Math.min(Math.max((now - this.last) / 1000, 0), 0.05);
         this.last = now;
-        if (this.mode === 'PLAYING') {
-          this.update(dt);
-        } else {
+        if (this.mode === 'PLAYING') this.update(dt);
+        else {
           if (this.mode === 'MENU') this.roadOffset = (this.roadOffset + 0.5 * dt) % 1;
           if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
-          for (let i = this.particles.length - 1; i >= 0; i--) {
-            this.particles[i].x += this.particles[i].vx * dt;
-            this.particles[i].y += this.particles[i].vy * dt;
-            this.particles[i].life -= dt;
-            if (this.particles[i].life <= 0) this.particles.splice(i, 1);
-          }
+          if (this.endLockTimer > 0) this.endLockTimer = Math.max(0, this.endLockTimer - dt);
         }
         this.audio.updateEngine(this.speed, this.mode === 'PLAYING');
         this.renderer.drawScene(this);
       }
       update(dt) {
-        const k = this.input.keys, p = this.player;
+        if (this.mode !== 'PLAYING') return;
+        this.timeLeft -= dt;
+        if (this.timeLeft <= 0) { this.endRun(false, 'RAN OUT OF TIME BEFORE AI BAITHAK!', false); return; }
+
+        const k = this.keys, p = this.player;
         const steer = (k['KeyD'] || k['ArrowRight'] ? 1 : 0) - (k['KeyA'] || k['ArrowLeft'] ? 1 : 0);
-        // Smooth damped lateral steering with -18° to +18° lean
         p.vx += (steer * 3.8 - p.vx) * Math.min(1, dt * 10);
         p.x = Math.max(-1.75, Math.min(1.75, p.x + p.vx * dt));
         p.lean += (Math.max(-0.314, Math.min(0.314, p.vx * 0.085)) - p.lean) * Math.min(1, dt * 12);
 
         p.boost = (k['KeyW'] || k['ArrowUp']) && this.nitro > 5;
-        if (p.boost) this.nitro = Math.max(0, this.nitro - 25 * dt);
-        else this.nitro = Math.min(100, this.nitro + 8 * dt);
+        p.wheelie = p.boost || k['ShiftLeft'] || k['ShiftRight'];
+        if (p.boost) { this.nitro = Math.max(0, this.nitro - 25 * dt); this.petrol -= 3.8 * dt; }
+        else { this.nitro = Math.min(100, this.nitro + 8 * dt); this.petrol -= 1.8 * dt; }
 
-        const targetSpd = p.boost ? 140 : (k['KeyS'] || k['ArrowDown']) ? 42 : 90;
+        if (this.petrol <= 0) {
+          this.petrol = 0; document.getElementById('petrol-fill').style.width = '0%';
+          this.endRun(false, 'OUT OF PETROL — STALLED ON SHAHRAH-E-FAISAL', false);
+          return;
+        }
+
+        const targetSpd = p.boost ? 142 : (k['KeyS'] || k['ArrowDown']) ? 42 : 92;
         this.speed += (targetSpd - this.speed) * Math.min(1, dt * 4);
-        this.maxSpeed = Math.max(this.maxSpeed, this.speed);
         this.roadOffset = (this.roadOffset + (this.speed / 100) * dt * 2.3) % 1;
-        this.dist += (this.speed / 3600) * dt * 8;
-        this.score += this.speed * 0.2 * this.multiplier * dt;
+        this.dist += (this.speed / 3600) * dt * 10;
+        this.score += (this.speed * 0.2 * this.multiplier + (p.wheelie ? 18 : 0)) * dt;
 
+        // Only allow victory if strictly PLAYING, health > 0, and distance >= GOAL_KM
+        if (this.mode === 'PLAYING' && this.health > 0 && this.dist >= Config.GOAL_KM) {
+          this.dist = Config.GOAL_KM;
+          this.endRun(true);
+          return;
+        }
         if (this.multTimer > 0) { this.multTimer -= dt; if (this.multTimer <= 0) this.multiplier = 1; }
         if (p.isJumping) {
           p.vy -= 38 * dt; p.y += p.vy * dt;
           if (p.y <= 0) { p.y = 0; p.vy = 0; p.isJumping = false; }
         }
 
-        if (Math.random() < (p.boost ? 0.85 : 0.3)) {
+        if (Math.random() < (p.boost ? 0.85 : 0.35)) {
           this.particles.push({
-            x: this.renderer.project(p.x, 0.88).x + (Math.random() - 0.5) * 8,
-            y: this.renderer.H * 0.88 - p.y * 5,
-            vx: (Math.random() - 0.5) * 36, vy: 65 + Math.random() * 45,
-            life: 0.35, color: p.boost ? Config.PALETTE.orange : Config.PALETTE.cyan
+            x: this.renderer.project(p.x, 0.88).x + 14 + (Math.random() - 0.5) * 6,
+            y: this.renderer.H * 0.88 - p.y * 5 - 4,
+            vx: (Math.random() - 0.5) * 32, vy: 60 + Math.random() * 40,
+            size: p.boost ? 4 : 3, life: 0.35, color: p.boost ? Config.PALETTE.orange : 'rgba(220,220,240,0.7)'
           });
         }
         for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -824,52 +1202,64 @@
           this.particles[i].life -= dt; if (this.particles[i].life <= 0) this.particles.splice(i, 1);
         }
 
+        // Spawn Traffic
         this.spawnTimer -= dt;
         if (this.spawnTimer <= 0) {
-          this.spawnTimer = Math.max(0.32, 1.0 - this.speed / 230);
+          this.spawnTimer = Math.max(0.32, 0.95 - this.speed / 230);
           const r = Math.random(), lane = Config.LANES[Math.floor(Math.random() * Config.LANES.length)];
-          if (r < 0.38) this.entities.push({ type: 'chinchi', lane, z: 0.02, swerve: (Math.random() - 0.5) * 0.6, nearMiss: false });
-          else if (r < 0.62) this.entities.push({ type: 'bus', lane, z: 0.02, nearMiss: false });
-          else if (r < 0.84) this.entities.push({ type: 'pothole', lane, z: 0.02 });
+          if (r < 0.40) this.entities.push({ type: 'chinchi', lane, targetLane: lane, z: 0.02, aiCooldown: 0.4, brakeCheck: 0, nearMiss: false });
+          else if (r < 0.64) this.entities.push({ type: 'bus', lane, z: 0.02, nearMiss: false });
+          else if (r < 0.85) this.entities.push({ type: 'pothole', lane, z: 0.02 });
           else this.entities.push({ type: 'wrongway', lane, z: 0.02, nearMiss: false });
         }
 
-        this.chaiTimer -= dt;
-        if (this.chaiTimer <= 0) {
-          this.chaiTimer = 4.5 + Math.random() * 3;
-          this.entities.push({ type: 'chai', lane: Config.LANES[Math.floor(Math.random() * Config.LANES.length)], z: 0.02 });
+        // Spawn Chai & PSO Petrol Pickups
+        this.pickupTimer -= dt;
+        if (this.pickupTimer <= 0) {
+          this.pickupTimer = 3.2 + Math.random() * 2.2;
+          const type = this.petrol < 55 || Math.random() < 0.5 ? 'petrol' : 'chai';
+          this.entities.push({ type, lane: Config.LANES[Math.floor(Math.random() * Config.LANES.length)], z: 0.02 });
         }
 
-        for (let i = this.entities.length - 1; i >= 0; i--) {
-          const e = this.entities[i];
-          const prevZ = e.z;
-          const rel = e.type === 'pothole' ? this.speed : e.type === 'wrongway' ? this.speed + 45 : this.speed - 24;
-          e.z += (rel / 125) * dt;
-          if (e.type === 'chinchi') e.lane = Math.max(-1.6, Math.min(1.6, e.lane + e.swerve * dt));
+        this.aiTimer -= dt;
+        if (this.aiTimer <= 0) { this.aiTimer = 0.25; if (this.ai.enabled) this.ai.decide(this.entities, p.x); }
 
-          // Continuous swept depth check so fast speeds never tunnel through traffic
+        for (let i = this.entities.length - 1; i >= 0; i--) {
+          const e = this.entities[i], prevZ = e.z;
+          let rel = (e.type === 'pothole' || e.type === 'chai' || e.type === 'petrol') ? this.speed : e.type === 'wrongway' ? this.speed + 45 : this.speed - 24;
+          if (e.brakeCheck > 0) { e.brakeCheck -= dt; rel += 22; }
+          e.z += (rel / 125) * dt;
+          if (e.type === 'chinchi') {
+            if (e.aiCooldown > 0) e.aiCooldown -= dt;
+            e.lane += (e.targetLane - e.lane) * Math.min(1, dt * 4);
+          }
+
           if (e.z >= 0.82 && prevZ <= 0.94) {
             const dx = Math.abs(p.x - e.lane);
-            const hitWidth = e.type === 'bus' ? 0.54 : e.type === 'chinchi' ? 0.40 : e.type === 'chai' ? 0.48 : 0.36;
-            if (e.type === 'chai' && dx < hitWidth) {
+            const hw = e.type === 'bus' ? 0.54 : e.type === 'chinchi' ? 0.40 : (e.type === 'chai' || e.type === 'petrol') ? 0.50 : 0.36;
+            if (e.type === 'chai' && dx < hw) {
               this.health = Math.min(100, this.health + 20); this.nitro = Math.min(100, this.nitro + 35);
               this.score += 100; this.audio.sfxChai();
-              this.popups.push({ text: 'CHAI BOOST!', x: this.renderer.W * 0.5, y: this.renderer.H * 0.64, life: 0.9, color: Config.PALETTE.cyan });
+              this.popups.push({ text: 'CHAI BOOST! +100', x: this.renderer.W * 0.5, y: this.renderer.H * 0.64, life: 0.9, color: Config.PALETTE.cyan });
+              this.entities.splice(i, 1); continue;
+            } else if (e.type === 'petrol' && dx < hw) {
+              this.petrol = Math.min(100, this.petrol + 42); this.score += 75; this.audio.sfxRefuel();
+              this.popups.push({ text: 'PSO REFUEL!', x: this.renderer.W * 0.5, y: this.renderer.H * 0.64, life: 0.9, color: Config.PALETTE.amber });
               this.entities.splice(i, 1); continue;
             } else if (e.type === 'pothole') {
-              if (dx < hitWidth && p.y < 1.3) {
-                this.health -= 18; this.speed = Math.max(38, this.speed - 25); this.shake = 0.28; this.audio.sfxThud();
-                this.entities.splice(i, 1); if (this.health <= 0) { this.gameOver('BROKEN ROAD / MANHOLE'); return; } continue;
+              if (dx < hw && p.y < 1.3) {
+                this.health -= 22; this.speed = Math.max(38, this.speed - 25); this.shake = 0.28; this.audio.sfxThud();
+                this.entities.splice(i, 1); if (this.health <= 0) { this.endRun(false, 'HIT AN OPEN MANHOLE / BROKEN ROAD', true); return; } continue;
               }
-            } else if (e.type !== 'chai') {
-              if (dx < hitWidth && p.y < 2.6) {
-                const cause = e.type === 'bus' ? 'W-11 BUS' : e.type === 'wrongway' ? 'WRONG-WAY BIKE' : 'CHINCHI RICKSHAW';
+            } else if (e.type !== 'chai' && e.type !== 'petrol') {
+              if (dx < hw && p.y < 2.6) {
+                const msg = e.type === 'bus' ? 'CRASHED INTO A W-11 BUS' : e.type === 'wrongway' ? 'CRASHED INTO A WRONG-WAY BIKE' : 'CRASHED INTO A CHINCHI RICKSHAW';
                 this.health -= 34; this.speed = Math.max(32, this.speed - 35); this.shake = 0.38; this.audio.sfxThud();
-                this.entities.splice(i, 1); if (this.health <= 0) { this.gameOver(cause); return; } continue;
-              } else if (!e.nearMiss && dx >= hitWidth && dx < hitWidth + 0.36) {
+                this.entities.splice(i, 1); if (this.health <= 0) { this.endRun(false, msg, true); return; } continue;
+              } else if (!e.nearMiss && dx >= hw && dx < hw + 0.36) {
                 e.nearMiss = true; this.nearMisses++; this.multiplier = Math.min(5, this.multiplier + 1); this.multTimer = 3.5;
                 this.score += 150; this.audio.sfxHorn();
-                this.popups.push({ text: 'CLOSE CALL +150', x: this.renderer.W * 0.5, y: this.renderer.H * 0.6, life: 0.9, color: Config.PALETTE.pink });
+                this.popups.push({ text: 'NEAR MISS! +150', x: this.renderer.W * 0.5, y: this.renderer.H * 0.6, life: 0.9, color: Config.PALETTE.pink });
               }
             }
           }
@@ -882,14 +1272,24 @@
         }
         if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
 
-        // HUD
-        document.getElementById('dist-el').textContent = `${this.dist.toFixed(2)} KM • RADAR`;
+        // HUD Updates
+        let cp = Config.CHECKPOINTS[0].name;
+        for (const c of Config.CHECKPOINTS) if (this.dist >= c.km) cp = c.name;
+        document.getElementById('landmark-el').textContent = cp;
+        document.getElementById('rem-el').textContent = `${Math.max(0, Config.GOAL_KM - this.dist).toFixed(1)} KM LEFT`;
+        document.getElementById('route-fill').style.width = `${(this.dist / Config.GOAL_KM) * 100}%`;
+        document.getElementById('time-el').textContent = `TIME LEFT: ${Math.ceil(this.timeLeft)}s`;
+
+        document.getElementById('ai-pill').textContent = this.ai.enabled
+          ? `MINIMAX AI: DEPTH 3 | EVAL: ${this.ai.lastEval >= 0 ? '+' : ''}${this.ai.lastEval.toFixed(2)} | NODES: ${this.ai.nodes}`
+          : 'MINIMAX AI: PAUSED';
+
         document.getElementById('score-el').textContent = String(Math.floor(this.score)).padStart(6, '0').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        document.getElementById('combo-el').textContent = `x${this.multiplier} HUSTLE`;
         const hpEl = document.getElementById('hp-fill');
         hpEl.style.width = `${Math.max(0, this.health)}%`;
         hpEl.style.background = this.health > 50 ? Config.PALETTE.cyan : this.health > 25 ? Config.PALETTE.orange : '#FF1744';
 
+        document.getElementById('petrol-fill').style.width = `${Math.max(0, this.petrol)}%`;
         const spEl = document.getElementById('speed-val');
         spEl.textContent = Math.floor(this.speed); spEl.classList.toggle('boost', p.boost);
         document.getElementById('nitro-fill').style.width = `${this.nitro}%`;
@@ -897,17 +1297,9 @@
         const heat = Math.min(5, Math.floor(this.speed / 28) + (this.multiplier > 2 ? 1 : 0));
         document.querySelectorAll('#heat-stars .star').forEach((s, idx) => s.classList.toggle('active', idx < heat));
 
-        const radar = document.getElementById('radar-bar');
-        radar.innerHTML = '';
-        for (const e of this.entities) {
-          if (e.z < 0.85) {
-            const b = document.createElement('div');
-            b.className = 'radar-blip';
-            b.style.left = `${((e.lane + 2) / 4) * 92}%`;
-            b.style.background = e.type === 'chai' ? Config.PALETTE.cyan : e.type === 'pothole' ? Config.PALETTE.orange : Config.PALETTE.pink;
-            radar.appendChild(b);
-          }
-        }
+        // Broken road ahead warning flash
+        const potholeAhead = this.entities.some(e => e.type === 'pothole' && e.z > 0.16 && e.z < 0.56);
+        document.getElementById('road-warning').classList.toggle('active', potholeAhead);
       }
     }
 
